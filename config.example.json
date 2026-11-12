@@ -1,0 +1,104 @@
+{
+  "_comment": "复制到仓外（~/.claude/hooks-config.json，或用 HARNESS_HOOKS_CONFIG 指定路径；仓内 config.json 已被 .gitignore，只作本机临时覆盖）后按实际填写。钩子、CI 门、工具（harness hook / check / tool）读同一份。🔴 所有外部调用（命令、端点、命令识别正则、路径）都只来自配置：每个键默认为空 = 该能力关闭，用到它的钩子直接 exit 0。钩子本身也默认全部关闭，要在 enabled 里写 true（或环境变量 HARNESS_HOOKS_ENABLE）。尖括号 <…> 是占位，换成你们自己的工具名 / 路径 / 子命令；数组里的占位同理，用不到就留空数组。路径支持 ~/ 与 $HARNESS_HOME。凭证只走环境变量。",
+  "enabled": {
+    "bash-content-guard": false,
+    "consistency-grep-guard": false,
+    "correction-closure-nudge": false,
+    "credential-regex-guard": false,
+    "delivery-reachability-guard": false,
+    "deploy-preflight-guard": false,
+    "effect-verify-guard": false,
+    "exit-code-pipe-guard": false,
+    "git-branch-guard": false,
+    "go-lint-guard": false,
+    "incident-ref-guard": false,
+    "index-sync-guard": false,
+    "knowledge-backfill-nudge": false,
+    "memory-rule-placement-nudge": false,
+    "mockey-gcflags-guard": false,
+    "mr-marker-guard": false,
+    "mr-mergeable-nudge": false,
+    "mr-sha-guard": false,
+    "perf-selfcheck-guard": false,
+    "pii-log-guard": false,
+    "pipeline-green-guard": false,
+    "pkg-test-coverage-guard": false,
+    "quality-gate-guard": false,
+    "review-agent-guard": false,
+    "review-memory-nudge": false,
+    "rule-reachability-guard": false,
+    "self-retraction-guard": false,
+    "stale-branch-answer-nudge": false,
+    "switch-default-guard": false
+  },
+  "stateDir": "<stateDir>",
+  "sessionLogDir": "<sessionLogDir>",
+  "commands": {
+    "git": "git",
+    "go": "go",
+    "gocyclo": "<gocyclo>",
+    "dupl": "<dupl>",
+    "golangci-lint": "golangci-lint",
+    "claude": "<agent-cli>"
+  },
+  "keepEnv": [
+    "<agent-cli-login-env>"
+  ],
+  "gitlab": {
+    "url": "<https://your-gitlab-host>",
+    "tokenEnv": "GITLAB_TOKEN"
+  },
+  "gitRemote": "<gitRemote>",
+  "defaultBranch": "<defaultBranch>",
+  "testCommandPattern": "(?:^|[\\n;&|(]\\s*)(?:\\w+=\\S+\\s+)*go\\s+test\\b",
+  "lintCommandPattern": "(?:^|[\\n;&|(]\\s*)(?:\\S*\\/)?golangci-lint\\s+run\\b",
+  "explainPattern": "\\bEXPLAIN\\s+(?:ANALYZE\\s+)?SELECT\\b",
+  "measureTools": [
+    "<measure-tool>"
+  ],
+  "deployCommandPattern": "(?:^|[\\n;&|(]\\s*)\\S*<deploy-cmd>\\s+<deploy-subcommand>\\b",
+  "deployPreflightPattern": "(?:^|[\\n;&|(]\\s*)\\S*<deploy-cmd>\\s+<status-subcommand>\\b",
+  "queryCommandPattern": "(?:^|[\\n;&|(]\\s*)\\S*<query-cmd>\\b",
+  "configChangeCommandPattern": "(?:^|[\\n;&|(]\\s*)\\S*<config-cmd>\\b[^\\n]*\\b<write-subcommand>\\b",
+  "mrCreateCommandPattern": "(?:^|\\n)[^\\n]*(?:merge_requests(?:/?|(?:/[^0-9\\n]|[^/\\n])[^\\n]*)(?:-X\\s+POST|--request\\s+POST)|(?:-X[^\\S\\n]+POST|--request[^\\S\\n]+POST)[^\\n]*merge_requests(?:/?(?:\\n|$)|/[^0-9\\n]|[^/\\n]))|(?:^|[;|&]\\s*)glab\\s+mr\\s+create\\b",
+  "mrMergeCommandPattern": "(?:^|[;|&]\\s*)glab\\s+mr\\s+merge\\b|merge_requests\\/\\d+\\/merge\\b",
+  "selfMergeProjects": [],
+  "logCommandPattern": "(?:^|[\\n;&|(]\\s*)\\S*<log-query-cmd>\\b",
+  "versionPattern": "<version-field>|\\bv\\d+\\.\\d+\\.\\d+\\b",
+  "probeCommandPattern": "(?:^|[\\n;&|(]\\s*)\\S*<probe-cmd>\\b",
+  "probeMcpPattern": "^mcp__<server>__",
+  "knowledgeRepo": "<knowledgeRepo>",
+  "knowledgeHitPattern": "<knowledgeHitPattern>",
+  "draftDir": "<draftDir>",
+  "draftIdPattern": "[\\w-]+",
+  "memoryPathPattern": "\\.claude\\/projects\\/[^/]+\\/memory\\/",
+  "memoryIndexName": "<memoryIndexName>",
+  "settingsPath": "<settingsPath>",
+  "ciRepo": "<ciRepo>",
+  "ciConfigFiles": [
+    "<ci-config-file>"
+  ],
+  "ruleRepos": [
+    "<rule-repo-path>"
+  ],
+  "ruleRepoNames": [
+    "<rule-repo-name>"
+  ],
+  "consistencyExtraRepos": [],
+  "sharedRepos": [],
+  "codeRoot": "<codeRoot>",
+  "businessRepoPattern": "<businessRepoPattern>",
+  "excludeRepoPattern": "<excludeRepoPattern>",
+  "ledgerPath": "<ledgerPath>",
+  "mockeyRepos": [],
+  "reviewerPattern": "review|评审|审查",
+  "reviewerTools": [
+    "Agent",
+    "Task"
+  ],
+  "reviewerSkillPattern": "(^|:)code-review$",
+  "reviewChecklistMark": "",
+  "reviewChecklistHint": "<reviewChecklistHint>",
+  "reviewSinkPattern": "<reviewSinkPattern>",
+  "piiMaskHint": "<piiMaskHint>"
+}

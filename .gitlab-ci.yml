@@ -1,0 +1,72 @@
+# 本仓的 CI：Go 静态检查 + 测试 + `harness check <门>`。
+# 等价的 GitHub Actions 版本在 ci/github-actions/checks.yml（模板，复制到 .github/workflows/ 启用） —— 加/删门时两边同步改，
+# `harness check registry-check` 会把「已实现却没被任何 CI 配置调用」的门判红。
+#
+# 🔴 加/改 job 之前先看这三条（这个文件是改 CI 必然会打开的地方，所以判据写在这里）：
+#   ① 门的自检就是它包里的 _test.go，由 go-test job 跑；`harness check <门>` 只做真检查。
+#      registry-check 机械要求每个已实现的门 / 钩子 / 工具都有带 @positive-control 的测试。
+#   ② 钩子默认关闭 + token 不外发 的回归是 internal/hooks/all/defaultoff_test.go，也在 go-test 里跑。
+#   ③ 新增门不挂进来 = 永远不跑的门 = 死工具（rules/always-on.md §0.6），registry-check 会把它判红。
+#      未实现的占位门（exit 2）先不挂；实现后把 `harness check <门> .` 加进 harness-checks。
+
+stages:
+  - check
+
+variables:
+  # 镜像可在项目 / 群组 CI 变量里覆盖（内网镜像仓）。golang 的 Debian 镜像自带 git 与 gcc（-race 要 cgo）。
+  HARNESS_GO_IMAGE: "golang:1.22-bookworm"
+  # 静态检查工具钉版本：浮动版本一升级就可能给现有代码带出新告警，红因不在任何人的 diff 里。
+  STATICCHECK_VERSION: "2024.1.1"
+  GOCYCLO_VERSION: "v0.6.0"
+  # 外部命令一律来自配置（与 internal/config 同一套键）；CI 里显式开启要用的。
+  HARNESS_CMD_GIT: git
+
+.go_base:
+  stage: check
+  image: ${HARNESS_GO_IMAGE}
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+go-vet:
+  extends: .go_base
+  script:
+    - test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; echo "🔴 gofmt 不干净"; exit 1; }
+    - go vet ./...
+
+go-test:
+  extends: .go_base
+  script:
+    - git config --global user.email ci@example.com
+    - git config --global user.name ci
+    - go test -race -count=1 ./...
+
+staticcheck:
+  extends: .go_base
+  script:
+    - go install honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}
+    - staticcheck ./...
+
+gocyclo:
+  extends: .go_base
+  script:
+    - go install github.com/fzipp/gocyclo/cmd/gocyclo@${GOCYCLO_VERSION}
+    - gocyclo -over 10 ./cmd ./internal
+
+# 已实现的门。deny-words-check 的词表在仓外：项目 CI 变量 HARNESS_DENY_WORDS_FILE（类型 File）注入，没设则打印跳过。
+harness-checks:
+  extends: .go_base
+  script:
+    - go run ./cmd/harness check registry-check .
+    - go run ./cmd/harness check frontmatter-schema-check .
+    - go run ./cmd/harness check prose-length-check .
+    - go run ./cmd/harness check author-voice-check .
+    - go run ./cmd/harness check diagram-check .
+    - go run ./cmd/harness check skills-registry-check .
+    - go run ./cmd/harness check secret-scan .
+    - go run ./cmd/harness check deny-words-check .
+    - go run ./cmd/harness check local-path-check .
+    - go run ./cmd/harness check link-check .
+    - go run ./cmd/harness check table-check .
+    - go run ./cmd/harness check failure-regression-check .
+    - go run ./cmd/harness check agent-review-check .
