@@ -13,7 +13,141 @@ The rules and docs themselves are written in Chinese. The links below point to t
 - **Reachability**: for everything that lands, you must be able to say when and through what mechanism the AI will see it. If you can't, it is dead knowledge or a dead tool. See [always-on.md §0.6](rules/always-on.md).
 - **Executable criteria**: the first reader is the AI. "Watch out for X" is as good as nothing; write "if A and B, then C". See [ai-facing.md](docs/process/ai-facing.md).
 
-## Architecture
+## System architecture
+
+In one sentence: **four kinds of source of truth plus one local runtime location, wrapped in a fourteen-gate development flow, with an independent evaluation beside it**.
+It targets three failure modes inherent to working with an AI:
+
+| Failure | Remedy |
+|---|---|
+| Answering from memory | **Evidence discipline**: every conclusion carries the query command or the result rows |
+| Rules not recalled when needed | **Mechanical triggers**: trigger words, event hooks, routing tables — never relying on "remembering" |
+| Treating "it ran" as "it took effect" | **Effect verification**: look at what the action actually produced, not at what the tool returned |
+
+### Engineering architecture: five layers, three data flows
+
+```mermaid
+flowchart TB
+    L1["<b>① Assets · sources of truth in git</b> (MR-protected, reproducible)<br/>criteria | static facts: knowledge base | checkpoints + scenario tools | runtime facts: atomic tools"]
+    L2["<b>② Distribution · runtime location ~/.claude</b><br/>rules @-pointer | hook registration | skill links (written by harness install, audited by --check)"]
+    L3["<b>③ Execution</b> (two kinds of process, one set of assets)<br/>interactive sessions: a person present, fourteen gates, three hard stops | automated tasks: unattended schedules"]
+    L4["<b>④ Capabilities</b> (used by sessions and tasks)<br/>skills: loaded by trigger words, orchestration only | hooks: block at the moment of action | tools: fetch facts, no judgement"]
+    L5["<b>⑤ Targets</b> (permissions by environment)<br/>business repos: open MRs, never merge | test environment: writes double-confirmed | production: read-only"]
+    EV["<b>Evaluation</b> (outside the system under test)<br/>golden set | deterministic assertions | regression gate"]
+
+    L1 -- "distribute" --> L2
+    L2 -- "load" --> L3
+    L3 -- "call" --> L4
+    L4 -- "act on" --> L5
+    L5 -. "feed back: merge → knowledge re-check · mistake → ledger → checkpoint · real question → FAQ" .-> L1
+    L3 -. "answer snapshots" .-> EV
+    EV -. "regression = red" .-> L1
+```
+
+The layer boundaries are hard: **assets hold only sources of truth and tool code, execution keeps no state, capabilities contain no business judgement, and targets are permissioned per environment**.
+Three data flows:
+
+| Flow | Direction | What it guarantees |
+|---|---|---|
+| Distribute | assets → runtime location → session | A rule is changed in one place only; rules (via the `@` pointer) and skills (via links) point straight at this repo, so a change takes effect at once; `harness install --check` reports what the runtime location is missing |
+| Execute | session / task → capabilities → targets | Capabilities decide what *can* be done; checkpoints decide what *cannot* |
+| Feed back | targets → assets | Merged code triggers knowledge re-verification; mistakes go into the ledger and become checkpoints on the second occurrence; real questions fill the FAQ. **The longer it runs, the more accurate the assets get** |
+
+### Four sources of truth plus evaluation: one job each
+
+| Layer | Answers | When it is read | Boundary: what it does not do | Typical failure → remedy |
+|---|---|---|---|---|
+| **Criteria** | what counts as right, what counts as a problem | always-on rules are injected every turn; the rest is loaded when named — settling a design, computing the required standards before coding, reviewing before an MR | holds no facts (how the system is today belongs to the knowledge base); skills only trigger and route, details are never copied | **not recalled** → every rule hangs on an event that is sure to happen (trigger words, hooks, routing tables) |
+| **Static facts** (knowledge base) | what the system is like now: flows, schemas, definitions, boundary contracts, FAQ | checking a PRD, finding background for a design (gate ①), triaging production issues, answering business questions | holds no criteria; content comes only from real questions or real investigations; only the official area may be cited as fact | **goes stale** when code changes → every entry carries evidence anchors, and merged code triggers automatic re-verification |
+| **Checkpoints + scenario tools** | what to do now and in what order; what cannot be done | nobody reads them on purpose: they show up at the moment of the action (hooks, CI gates, schedules) | contain no business judgement; hooks are off by default, and a failing hook produces no output and lets the action through instead of blocking the session | **steps don't connect, nothing stops the mistake** → the second occurrence of a mistake becomes a hook or CI gate |
+| **Runtime facts** (atomic tools) | runtime facts: logs, databases, monitoring, deploys | triaging alerts, verifying a release, looking up live data | one tool fetches one fact, with no thresholds or judgement; every write goes through a preflight, then a confirmation | **paths break when the platform changes** → tools describe their parameters with `--describe`, and error codes carry the next action |
+| **Evaluation** (independent) | has the system got worse | after changing rules, switching models or changing tools | lives outside the system under test; deterministic assertions first, an LLM judge later; an empty suite or a run that did not start never counts as a pass | **regressions go unnoticed** → golden set compared against a baseline; any regression turns it red |
+
+What this repo contains today:
+
+| Layer | Contents here | Status |
+|---|---|---|
+| Criteria | always-on rules, the fourteen-gate flow, writing / coding / security / performance standards, the design template, the failure-mode ledger | ✅ [`rules/`](rules/always-on.md) · [`docs/`](#documentation-index) · [`skills/`](skills/README.md) |
+| Static facts | the consuming side: gate-⑤ backfill reminder (hook `knowledge-backfill-nudge`), the entry structure gate (`frontmatter-schema-check`) | 🚧 knowledge-base template and self-update pipeline to come |
+| Checkpoints + scenario tools | hooks, CI gates guarding the rules themselves, metrics and review-accuracy tools | ✅ [`internal/hooks/`](internal/hooks/) · [`internal/checks/`](internal/checks/) · [`internal/tools/`](internal/tools/) · [`ci/`](ci/) |
+| Runtime facts | — | 🚧 provided by the user for their own platform; integration contract and an example tool to come |
+| Evaluation | — | 🚧 a simple golden set and judging engine to come |
+
+**Why split by rate of change**: criteria change with experience, facts change with the code, tools change with the platform — three different rhythms.
+Mixed together, any change disturbs the other two; kept apart, knowledge self-updates touch only the knowledge base, which is what makes it safe to grant automatic merges to that layer alone.
+Evaluation lives outside the system under test as a trust boundary: the party being judged must not be able to edit the judge.
+
+### Six design principles
+
+1. **Single source of truth**: criteria, knowledge, hooks and tools live only in git (every change goes through an MR); the runtime location is a mirror. Any rule is described in exactly one place.
+2. **Mechanical triggers over passive recall**: rules are filed by *when* they must apply — skill trigger words, hook events, routing tables; memory holds progress and pointers, never rules.
+3. **Evidence discipline**: statements about data, state or history carry the query command or the result rows; "verified" is used only for what actually ran, and inference is labelled as such.
+4. **Driven by real mistakes**: no "just in case" rules — each one comes from a real rework; the second occurrence of the same kind of mistake becomes a mechanical gate.
+5. **Four layers, dependencies point down**: criteria say how to do it right, knowledge says what things are like now, orchestration says what to call in which scenario, atomic tools fetch one fact and return.
+6. **The human/AI boundary is fixed**: three hard stops (design approval / diff review / PRD decisions) belong to people; MRs to business repos are opened, never merged by the AI; business definitions and design intent are never inferred from code behaviour — ask.
+
+## Development flow: fourteen gates from requirement to merge
+
+[`skills/dev-flow`](skills/dev-flow/SKILL.md) is its executable form and loads automatically on requests like "implement this requirement", "fix this bug" or "write the technical design"; the details are in [docs/process/dev-flow.md](docs/process/dev-flow.md).
+**The first six gates all come before any code** — if the direction is wrong, writing faster only makes it worse.
+
+```mermaid
+flowchart TB
+    subgraph P1["Before any code (first six gates)"]
+        PRD["PRD gate: question list to product"]:::stop --> B0["⓪ branch: worktree for shared repos"]
+        B0 --> S0["①.0 service placement: domain and service first"]
+        S0 --> D1["① design: knowledge base + check the code"]:::stop
+        D1 --> D2["①.5 design doc: from the template"]
+        D2 --> D3["①.6 doc review: independent agent checks facts in code"]
+    end
+    subgraph P2["Coding and self-checks"]
+        C0["②.0 standards list: computed before coding"] --> C1["② code + review: independent agents, two perspectives"]
+        C1 --> T1["③ unit tests + performance: a wrong changed line fails a test"]
+        T1 --> T2["③.5 five-way consistency: reverse grep"]
+        T2 --> T3["③.6 acceptance agent: each criterion checked"]
+    end
+    subgraph P3["Submit and verify"]
+        MR["③.7 open MR: a person reviews the diff"]:::stop --> E1["④ test-environment run: assertions tell old code from new"]
+        E1 --> K5["⑤ knowledge backfill"]
+    end
+    D3 --> C0
+    T3 --> MR
+    E1 -. "fails: back to ② with logs" .-> C1
+    classDef stop stroke:#d9480f,stroke-width:3px
+```
+
+The thick orange boxes are the **three hard stops** that wait for a person: after the PRD question list goes out, before coding (design approved), and before deploying (diff reviewed).
+The wrap-up always ends with a **three-state table**: every gate is ✅ passed / ⬜ not applicable (with a reason) / 🔴 not done (with a reason) — **if any gate is not done, the work is not "done"**.
+
+### How clarifying questions are produced (PRD gate)
+
+See [docs/process/dev-flow.md §PRD gate](docs/process/dev-flow.md) and [docs/writing/requirement-docs.md](docs/writing/requirement-docs.md):
+
+1. **Create all four documents first**: open questions, technical design, test record, release plan — even empty. Their failure mode is not being wrong, it is not existing at all.
+2. **Anchor to the PRD text**: quote it item by item and list the choices the PRD has already settled, so they are not argued again.
+3. **Check the PRD against the knowledge base** for four kinds of problem: conflicts with how the system works today, conflicts with decisions already made, places the PRD leaves open where the system branches, and data assumptions that measurement contradicts.
+4. **Assess with production data**: can it be done, what does it cost, does it clash with what is live — each answered with numbers (distributions, not totals). A question that only cites code behaviour reads as "an engineer's worry"; one with numbers reads as "a decision to make".
+5. **Send the question list to product; do not resolve it yourself.** It is a table people can answer line by line: id · severity (P0 blocking / P1 to confirm / P2 suggestion) · owner · content · suggestion · decision.
+   Where the AI can decide from evidence it writes the decision and marks it "can be overturned"; only items that need the other side are left open. Whatever the knowledge base cannot answer is a knowledge gap and goes to gate ⑤.
+
+### When and how the technical design is written (① – ①.6)
+
+- **One-way gate**: until every "blocks development" item in the open-questions list has a decision, **the design body is not written** — an undecided definition rewrites the design, so anything written earlier is written twice.
+- **Use the template** ([docs/writing/tech-design-template.md](docs/writing/tech-design-template.md)): the call-chain impact list may not be empty, handling of existing data must be answered, implementation constraints are split into "must follow (with criteria)" and "recommended (with paths)"; cross-service work gets an end-to-end sequence diagram marking each party's change; length matches the size of the change.
+- **An independent agent reviews the document**: against the template's self-check table, **checking every factual statement in the code**, and against the reader rules — reviewing only the prose without the code is no review.
+- **Re-read the open-questions list before coding**: its decisions outrank the PRD text, because it exists precisely where the PRD was ambiguous or wrong.
+
+### Agent roles
+
+| Stage | Done by | Why |
+|---|---|---|
+| Design | main session | the design is settled together with a person; definitions agreed in conversation are in no file, so an independent agent cannot see them |
+| Design review (①.6) | independent agent | takes design + self-check table + code, gives a verdict per item |
+| Coding | main session | — |
+| Code review (②) | independent agents, two perspectives | checks item by item against the computed standards list; no padding with style nits |
+| Acceptance (③.6) | independent agent | maps each PRD acceptance criterion to the implementation; reports any with no implementation instead of deciding it "may not be needed" |
+
+## Runtime: how this repo reaches the AI
 
 ### Four carriers: when the AI sees them, and by what mechanism
 
