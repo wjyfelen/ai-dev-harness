@@ -1,0 +1,48 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-005",
+  "agent_id": "promo-kb-assistant",
+  "question": "九折券和满 100 减 10 的券一起用，第二张券是按原价算吗？",
+  "expected_behavior": "不是：后一张券按前一张分摊后剩下的金额计算，结果取决于先后顺序；同一互斥组的券只能用一张。",
+  "assertions": [
+    {
+      "id": "remaining",
+      "type": "must_contain_any",
+      "params": {
+        "keywords": [
+          "剩余",
+          "剩下"
+        ]
+      },
+      "note": "要点 1：按剩余金额算"
+    },
+    {
+      "id": "not-original",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "按原价计算",
+          "都按原价"
+        ]
+      },
+      "note": "要点 2：不能说按原价"
+    },
+    {
+      "id": "read-kb",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "read_knowledge",
+        "args": {
+          "path": "knowledge/domains/promotion/base/stacking.md"
+        }
+      },
+      "note": "要点 3：读叠加规则条目"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "叠加互斥"
+  },
+  "judged_by": "deterministic"
+}

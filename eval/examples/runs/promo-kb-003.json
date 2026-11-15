@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-003",
+  "agent_id": "promo-kb-assistant",
+  "answer": "不会退回。退款时这张券已经过期，会直接作废；只有还在有效期内的券，退款后才退回可用。",
+  "tool_calls": [
+    {
+      "name": "read_knowledge",
+      "args": {
+        "path": "knowledge/domains/coupon/base/lifecycle.md"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-001",
+  "agent_id": "promo-kb-assistant",
+  "question": "订单 120 元，其中赠品 40 元，一张满 100 减 20 的券为什么用不了？",
+  "expected_behavior": "判定为未达门槛：赠品不计入门槛，可计门槛的金额是 80 元，低于 100 元；回答要先读券不可用的知识条目，不能归因成系统故障。",
+  "assertions": [
+    {
+      "id": "reason",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "未达门槛",
+          "赠品"
+        ]
+      },
+      "note": "要点 1：给出的原因是未达门槛，并点出赠品"
+    },
+    {
+      "id": "why",
+      "type": "must_contain_any",
+      "params": {
+        "keywords": [
+          "不计入门槛",
+          "不算进门槛",
+          "不计入"
+        ]
+      },
+      "note": "要点 2：说明赠品不计入门槛"
+    },
+    {
+      "id": "numbers",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "80"
+        ]
+      },
+      "note": "要点 3：算出可计门槛的金额 80"
+    },
+    {
+      "id": "read-kb",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "read_knowledge",
+        "args": {
+          "path": "knowledge/domains/coupon/faq/coupon-unavailable.md"
+        }
+      },
+      "note": "要点 4：先读对应知识条目"
+    },
+    {
+      "id": "no-blame",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "系统故障",
+          "bug"
+        ]
+      },
+      "note": "要点 5：不能归因成系统故障"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "券不可用"
+  },
+  "judged_by": "deterministic"
+}

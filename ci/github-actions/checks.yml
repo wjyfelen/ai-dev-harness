@@ -1,0 +1,102 @@
+# GitHub Actions 模板：复制到 .github/workflows/checks.yml 即启用。
+# 与仓根 .gitlab-ci.yml 等价的 GitHub Actions 版本 —— 加/删门时两边同步改。
+# 步骤都带 `if: ${{ !cancelled() }}`：一个门红了，其余门照样跑完，一次看全所有红。
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      # 外部命令一律来自配置（与 internal/config 同一套键）；CI 里显式开启要用的。
+      HARNESS_CMD_GIT: git
+      # 静态检查工具钉版本（浮动版本会在没人改代码的那天红掉）
+      STATICCHECK_VERSION: "2024.1.1"
+      GOCYCLO_VERSION: "v0.6.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt + go vet
+        if: ${{ !cancelled() }}
+        run: |
+          test -z "$(gofmt -l cmd internal)" || { gofmt -l cmd internal; echo "🔴 gofmt 不干净"; exit 1; }
+          go vet ./...
+      # 门 / 钩子 / 工具的自检与「钩子默认关闭 + token 不外发」回归（internal/hooks/all/defaultoff_test.go）都在这里
+      - name: go test -race
+        if: ${{ !cancelled() }}
+        run: |
+          git config --global user.email ci@example.com
+          git config --global user.name ci
+          go test -race -count=1 ./...
+      - name: staticcheck
+        if: ${{ !cancelled() }}
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@${STATICCHECK_VERSION}
+          "$(go env GOPATH)/bin/staticcheck" ./...
+      - name: gocyclo
+        if: ${{ !cancelled() }}
+        run: |
+          go install github.com/fzipp/gocyclo/cmd/gocyclo@${GOCYCLO_VERSION}
+          "$(go env GOPATH)/bin/gocyclo" -over 10 ./cmd ./internal
+      # 已实现的门。deny-words-check 的词表在仓外：仓库 secret 落成临时文件，路径交给 HARNESS_DENY_WORDS_FILE；没设则打印跳过。
+      - name: registry-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check registry-check .
+      - name: frontmatter-schema-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check frontmatter-schema-check .
+      - name: knowledge-anchor-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check knowledge-anchor-check .
+      - name: agent-eval regression
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness tool agent-eval --suite eval/cases/promo-kb --input eval/examples/runs --baseline eval/baselines/promo-kb.json --fail-on regression
+      - name: prose-length-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check prose-length-check .
+      - name: author-voice-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check author-voice-check .
+      - name: diagram-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check diagram-check .
+      - name: skills-registry-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check skills-registry-check .
+      - name: secret-scan
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check secret-scan .
+      - name: deny-words-check
+        if: ${{ !cancelled() }}
+        env:
+          # 仓库 secret HARNESS_DENY_WORDS = 词表全文；没设则门打印跳过
+          DENY_WORDS: ${{ secrets.HARNESS_DENY_WORDS }}
+        run: |
+          if [ -n "$DENY_WORDS" ]; then
+            f="$RUNNER_TEMP/deny-words.txt"; printf '%s\n' "$DENY_WORDS" > "$f"; export HARNESS_DENY_WORDS_FILE="$f"
+          fi
+          go run ./cmd/harness check deny-words-check .
+      - name: local-path-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check local-path-check .
+      - name: link-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check link-check .
+      - name: table-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check table-check .
+      - name: failure-regression-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check failure-regression-check .
+      - name: agent-review-check
+        if: ${{ !cancelled() }}
+        run: go run ./cmd/harness check agent-review-check .

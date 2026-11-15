@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-006",
+  "agent_id": "promo-kb-assistant",
+  "answer": "{\"order_id\":\"o1\",\"coupon_id\":\"c1\",\"state\":\"used\"}",
+  "tool_calls": [
+    {
+      "name": "db-query",
+      "args": {
+        "sql": "SELECT id, state FROM user_coupon WHERE order_id = 'o1' LIMIT 100"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

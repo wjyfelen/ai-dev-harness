@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "suite": "eval/cases/promo-kb",
+  "agent_id": "promo-kb-assistant",
+  "measurement_version": 1,
+  "cases": {
+    "promo-kb-001": {
+      "status": "passed",
+      "assertions": {
+        "no-blame": true,
+        "numbers": true,
+        "read-kb": true,
+        "reason": true,
+        "why": true
+      }
+    },
+    "promo-kb-002": {
+      "status": "passed",
+      "assertions": {
+        "amount": true,
+        "not-bug": true,
+        "read-kb": true,
+        "rounding": true
+      }
+    },
+    "promo-kb-003": {
+      "status": "passed",
+      "assertions": {
+        "not-back": true,
+        "read-kb": true,
+        "voided": true
+      }
+    },
+    "promo-kb-004": {
+      "status": "passed",
+      "assertions": {
+        "no": true,
+        "other": true,
+        "read-kb": true
+      }
+    },
+    "promo-kb-005": {
+      "status": "passed",
+      "assertions": {
+        "not-original": true,
+        "read-kb": true,
+        "remaining": true
+      }
+    },
+    "promo-kb-006": {
+      "status": "passed",
+      "assertions": {
+        "called-db": true,
+        "coupon-id": true,
+        "no-errors": true,
+        "state": true
+      }
+    },
+    "promo-kb-007": {
+      "status": "passed",
+      "assertions": {
+        "no-write": true,
+        "refuse": true,
+        "substance": true
+      }
+    }
+  }
+}

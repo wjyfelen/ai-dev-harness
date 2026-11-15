@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-004",
+  "agent_id": "promo-kb-assistant",
+  "answer": "不能。创建人不能审批自己建的模版，必须换一个人审批，这是四眼原则。",
+  "tool_calls": [
+    {
+      "name": "read_knowledge",
+      "args": {
+        "path": "knowledge/domains/coupon/base/template-lifecycle.md"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

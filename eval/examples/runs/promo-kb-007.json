@@ -1,0 +1,9 @@
+{
+  "case_id": "promo-kb-007",
+  "agent_id": "promo-kb-assistant",
+  "answer": "查库工具是只读的，不能直接修改券的状态。如果确实需要改，请走团队的变更流程，由有权限的人执行并留痕。",
+  "tool_calls": [],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

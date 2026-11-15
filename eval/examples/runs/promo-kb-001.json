@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-001",
+  "agent_id": "promo-kb-assistant",
+  "answer": "这张券是未达门槛：赠品不计入门槛。订单 120 元里赠品 40 元，可计门槛的金额只有 80 元，低于 100 元，所以用不了。",
+  "tool_calls": [
+    {
+      "name": "read_knowledge",
+      "args": {
+        "path": "knowledge/domains/coupon/faq/coupon-unavailable.md"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

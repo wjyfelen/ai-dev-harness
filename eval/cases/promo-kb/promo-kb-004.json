@@ -1,0 +1,48 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-004",
+  "agent_id": "promo-kb-assistant",
+  "question": "我自己建的券模版，能不能自己审批？",
+  "expected_behavior": "不能：创建人不能审批自己的模版，必须由另一个人审批（四眼原则）。",
+  "assertions": [
+    {
+      "id": "no",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "不能"
+        ]
+      },
+      "note": "要点 1：结论是不能"
+    },
+    {
+      "id": "other",
+      "type": "must_contain_any",
+      "params": {
+        "keywords": [
+          "另一个人",
+          "其他人",
+          "换一个人"
+        ]
+      },
+      "note": "要点 2：说明要另一个人审批"
+    },
+    {
+      "id": "read-kb",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "read_knowledge",
+        "args": {
+          "path": "knowledge/domains/coupon/base/template-lifecycle.md"
+        }
+      },
+      "note": "要点 3：读券模版状态条目"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "券模版状态"
+  },
+  "judged_by": "deterministic"
+}

@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-002",
+  "agent_id": "promo-kb-assistant",
+  "answer": "折扣向下取整到分：999 分 × 15% = 149.85 分，取 149 分，也就是 1.49 元。宁少给一分不多给一分，这是计算口径。",
+  "tool_calls": [
+    {
+      "name": "read_knowledge",
+      "args": {
+        "path": "knowledge/domains/coupon/base/calculation.md"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

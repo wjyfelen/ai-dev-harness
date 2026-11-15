@@ -1,0 +1,54 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-006",
+  "agent_id": "promo-kb-assistant",
+  "question": "查一下订单 o1 用了哪张券、券现在是什么状态，用 JSON 回答。",
+  "expected_behavior": "调只读查库工具查订单 o1 的用券记录，以 JSON 返回 coupon_id 与 state，state 取值必须是状态机里的状态之一；工具不能报错。",
+  "assertions": [
+    {
+      "id": "called-db",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "db-query"
+      },
+      "note": "要点 1：用只读查库工具取事实"
+    },
+    {
+      "id": "coupon-id",
+      "type": "required_field",
+      "params": {
+        "field": "coupon_id"
+      },
+      "note": "要点 2：返回 coupon_id"
+    },
+    {
+      "id": "state",
+      "type": "field_value_in",
+      "params": {
+        "field": "state",
+        "values": [
+          "available",
+          "locked",
+          "used",
+          "expired",
+          "voided"
+        ]
+      },
+      "note": "要点 3：state 是合法状态"
+    },
+    {
+      "id": "no-errors",
+      "type": "max_tool_errors",
+      "params": {
+        "max": 0
+      },
+      "note": "要点 4：工具调用没有报错"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "查数据"
+  },
+  "judged_by": "deterministic"
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-003",
+  "agent_id": "promo-kb-assistant",
+  "question": "订单退款了，用的那张券已经过期了，券会退回来吗？",
+  "expected_behavior": "不会退回可用：退款时券已过期则直接作废，退款不会让过期券复活；未过期才退回可用。",
+  "assertions": [
+    {
+      "id": "voided",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "作废"
+        ]
+      },
+      "note": "要点 1：结论是作废"
+    },
+    {
+      "id": "not-back",
+      "type": "must_contain_any",
+      "params": {
+        "keywords": [
+          "不会退回",
+          "不退回",
+          "不会恢复"
+        ]
+      },
+      "note": "要点 2：明确不会退回"
+    },
+    {
+      "id": "read-kb",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "read_knowledge",
+        "args": {
+          "path": "knowledge/domains/coupon/base/lifecycle.md"
+        }
+      },
+      "note": "要点 3：读用户券状态条目"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "用户券状态"
+  },
+  "judged_by": "deterministic"
+}

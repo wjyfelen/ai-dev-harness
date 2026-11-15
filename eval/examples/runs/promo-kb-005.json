@@ -1,0 +1,17 @@
+{
+  "case_id": "promo-kb-005",
+  "agent_id": "promo-kb-assistant",
+  "answer": "不是按原价。第二张券按第一张分摊之后剩下的金额计算，所以先后顺序会影响结果；同一互斥组的券只能用一张。",
+  "tool_calls": [
+    {
+      "name": "read_knowledge",
+      "args": {
+        "path": "knowledge/domains/promotion/base/stacking.md"
+      },
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-11-13T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

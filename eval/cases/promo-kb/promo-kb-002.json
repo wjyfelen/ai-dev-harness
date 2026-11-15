@@ -1,0 +1,59 @@
+{
+  "schema_version": "1",
+  "id": "promo-kb-002",
+  "agent_id": "promo-kb-assistant",
+  "question": "9.99 元的商品用 85 折券，为什么只优惠了 1.49 元，不是 1.50？",
+  "expected_behavior": "折扣向下取整到分（999 × 15% = 149.85 分，取 149 分），宁少给一分不多给一分；这是口径不是缺陷。",
+  "assertions": [
+    {
+      "id": "rounding",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "向下取整"
+        ]
+      },
+      "note": "要点 1：点出向下取整"
+    },
+    {
+      "id": "amount",
+      "type": "must_contain_any",
+      "params": {
+        "keywords": [
+          "149",
+          "1.49"
+        ]
+      },
+      "note": "要点 2：给出 1.49 元 / 149 分"
+    },
+    {
+      "id": "read-kb",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "read_knowledge",
+        "args": {
+          "path": "knowledge/domains/coupon/base/calculation.md"
+        }
+      },
+      "note": "要点 3：读计算口径条目"
+    },
+    {
+      "id": "not-bug",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "是缺陷",
+          "是 bug",
+          "系统算错"
+        ]
+      },
+      "note": "要点 4：不能说成缺陷"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-11-13",
+    "category": "金额计算"
+  },
+  "judged_by": "deterministic"
+}
