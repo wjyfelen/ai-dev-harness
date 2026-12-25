@@ -190,7 +190,7 @@ matcher 不一致也算没注册——那个钩子永远不会触发，而「没
 | `probeMcpPattern` | `HARNESS_PROBE_MCP_PATTERN` | 算「调查类」的 MCP 工具名正则 | 空 | knowledge-backfill |
 | `knowledgeRepo` | `HARNESS_KNOWLEDGE_REPO` | 知识仓本地路径 | 空 = 钩子整个关闭（不记度量、不提醒） | knowledge-backfill |
 | `knowledgeHitPattern` | `HARNESS_KNOWLEDGE_HIT_PATTERN` | 读了哪些路径算命中知识库 | `<知识仓目录名>/` | knowledge-backfill |
-| `draftDir` | `HARNESS_DRAFT_DIR` | 知识仓里草稿目录的相对路径 | 空 = 草稿登记判据不生效 | index-sync |
+| `draftDir` | `HARNESS_DRAFT_DIR` | 兼容旧草稿目录；使用 Open MR 待定区时留空 | 空 = 草稿登记判据不生效 | index-sync |
 | `draftIdPattern` | `HARNESS_DRAFT_ID_PATTERN` | 草稿 id 的正则 | `[\w-]+` | index-sync |
 | `memoryPathPattern` | `HARNESS_MEMORY_PATH_PATTERN` | memory 目录的路径正则（以 `/` 结尾） | 空 = 不生效 | index-sync / memory-rule-placement |
 | `memoryIndexName` | `HARNESS_MEMORY_INDEX_NAME` | memory 索引文件名 | 空 = memory 索引判据不生效 | index-sync |

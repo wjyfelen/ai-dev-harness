@@ -119,7 +119,9 @@ func TestRunEndToEnd(t *testing.T) {
 	feed(c, "s1", 1)
 	r := run(ctx, stop("s1"), c)
 	if r.Kind != hookio.KindBlock || !strings.Contains(r.Message, "本轮跑了 3 次调查类查询") ||
-		!strings.Contains(r.Message, "一次都没命中知识库") || !strings.Contains(r.Message, "知识仓（kb）") {
+		!strings.Contains(r.Message, "一次都没命中知识库") || !strings.Contains(r.Message, "知识仓（kb）") ||
+		!strings.Contains(r.Message, "提交前复查 Open MR") || !strings.Contains(r.Message, "禁止直写主干") ||
+		!strings.Contains(r.Message, "代码合入后按最新主干校准") {
 		t.Fatalf("≥3 次调查、知识仓没动 → 应提醒，得 %+v", r)
 	}
 	if r := run(ctx, stop("s1"), c); !r.IsPass() {

@@ -3,6 +3,10 @@
 本目录是体系架构里「静态事实」层的**示例**：用电商通用的营销玩法（优惠券、赠品、加价购、组合套餐）演示一个知识库该怎么组织、怎么被 AI 读到、怎么跟着代码不过期。
 内容是公共领域知识，锚定到本仓的参考实现 [`examples/promo-engine`](../examples/promo-engine/)；接入自己的业务时，照这个结构换成自己的域和代码即可。
 
+## 如何更新
+
+正式区只经 MR 更新，待定区就是 Open MR（含 Draft）。[回补流程](../docs/process/dev-flow.md) §⑤ 说明如何按主题查重、复用和处理并发。GitLab 示例命令为 `harness tool knowledge-mrs coupon.faq.unavailable`，匹配 MR 描述的 `Knowledge-Key: coupon.faq.unavailable` 或约定的咨询分支。该工具只读，不自动发起或合并 MR。
+
 ## 怎么读
 
 **只从 [ROUTING.md](ROUTING.md) 进**：先抽线索，定位域，再读具体条目。不要全量读本目录——上下文塞得越多，越容易被无关信息带偏。
