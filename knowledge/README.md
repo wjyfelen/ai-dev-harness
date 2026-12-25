@@ -5,6 +5,8 @@
 
 ## 如何更新
 
+首次建库和每次写入前，按[知识源构建规范](SOURCE_GUIDE.md)全库查重。一个知识点只在一份权威文档中定义，其他位置通过链接引用。
+
 正式区只经 MR 更新，待定区就是 Open MR（含 Draft）。[回补流程](../docs/process/dev-flow.md) §⑤ 说明如何按主题查重、复用和处理并发。GitLab 示例命令为 `harness tool knowledge-mrs coupon.faq.unavailable`，匹配 MR 描述的 `Knowledge-Key: coupon.faq.unavailable` 或约定的咨询分支。该工具只读，不自动发起或合并 MR。
 
 ## 怎么读
