@@ -71,6 +71,8 @@ flowchart TB
 | 动态事实 | 原子工具接入约定（`--describe` 自描述、统一输出信封、错误分类带下一步、安全检查先于一切）与两个示例：只读查库 `db-query`、读飞书群消息 `lark-messages` | ✅ 约定与示例 [`examples/facts/`](examples/facts/README.md)；真实工具由使用者按自己的平台提供 |
 | 评测 | 判定引擎 `harness tool agent-eval`（9 种确定性断言、基线比较、回归门、不许假绿）；营销知识库助手的 7 道黄金题、示例快照与基线；评测集建立思路 | ✅ [`eval/`](eval/README.md)，回归门已挂进 CI（判的是合成的示例快照，只演示机制，不代表测了真实 agent）；🚧 LLM 判官、线上复盘自动回流待补 |
 
+[知识库设计](knowledge/SOURCE_GUIDE.md)将知识分为 Base、FAQ 和 Skill。Base 唯一定义规则并映射实现代码，FAQ 和 Skill 引用它。
+
 知识新增、修改和删除统一走 MR。Open MR（含 Draft）就是待定区。咨询发现缺口时，排查前和提交前各查一次 `harness tool knowledge-mrs [knowledge-id]`，按主题复用。见[知识回补流程](docs/process/dev-flow.md) §⑤。
 
 **为什么按变化频率分层**：判据随经验改，事实随代码变，工具随平台升级，三者节奏完全不同。

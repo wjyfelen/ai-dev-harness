@@ -30,4 +30,6 @@ anchors: ["FUNC:<函数名>"]
 
 ## 证据
 
-说明每条 evidence 证明了什么。状态改成 `OFFICIAL` 之前，`code:` / `test:` 证据必须能通过 `knowledge-anchor-check`。
+Base 至少保留一条实现代码证据。逐条填写业务仓、核验提交、对应的函数分支或判定表达式、适用范围和结论。测试和人工说明不能替代实现映射。按[知识源构建规范](SOURCE_GUIDE.md)在 MR 记录全库查重结果和重叠裁决。FAQ、Skill 通过相对链接引用 Base。
+
+状态改成 `OFFICIAL` 之前，`code:` / `test:` 证据必须能通过 `knowledge-anchor-check`。

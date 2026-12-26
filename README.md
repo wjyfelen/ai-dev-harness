@@ -73,6 +73,8 @@ What this repo contains today:
 | Runtime facts | the atomic-tool contract (`--describe` self-description, one output envelope, error classes with next actions, safety checks before anything else) and two examples: read-only SQL `db-query`, Feishu group messages `lark-messages` | ✅ contract and examples in [`examples/facts/`](examples/facts/README.md); real tools are provided by the user for their own platform |
 | Evaluation | the judging engine `harness tool agent-eval` (nine deterministic assertion types, baseline comparison, regression gate, no false greens); seven golden questions for the marketing knowledge assistant with example snapshots and a baseline; how to build an eval set | ✅ [`eval/`](eval/README.md), regression gate wired into CI (it judges synthetic example snapshots, so it only demonstrates the mechanism; it does not measure a live agent); 🚧 LLM judge and automatic feedback from production reviews to come |
 
+The [knowledge design](knowledge/SOURCE_GUIDE.md) assigns each business rule to one Base document backed by implementation code. FAQs and Skills reference that definition. Overlapping code requires review, with unresolved cases escalated to a domain owner.
+
 For knowledge changes, open MRs (including drafts) serve as the staging area. Use `harness tool knowledge-mrs [knowledge-id]` to find related GitLab proposals before investigating a gap and again before submitting. See the [knowledge workflow](docs/process/dev-flow.md) (§⑤).
 
 **Why split by rate of change**: criteria change with experience, facts change with the code, tools change with the platform — three different rhythms.
