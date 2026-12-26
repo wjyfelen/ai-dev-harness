@@ -403,7 +403,7 @@ gofmt -l cmd internal && go vet ./... && go test -race -count=1 ./...
 go run ./cmd/harness list                                   # all gate names
 for g in registry-check frontmatter-schema-check prose-length-check author-voice-check diagram-check \
          skills-registry-check secret-scan deny-words-check local-path-check link-check table-check \
-         failure-regression-check agent-review-check knowledge-anchor-check; do
+         failure-regression-check agent-review-check knowledge-anchor-check knowledge-impact-check; do
   go run ./cmd/harness check "$g" . >/dev/null 2>&1 && echo "ok  $g" || echo "RED $g"
 done
 HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # reads blobs at HEAD; prints a skip if the repo has no commits yet
@@ -418,6 +418,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # r
 | `deny-words-check` | Words from the out-of-repo list must not appear in this repo (`HARNESS_DENY_WORDS_FILE`) |
 | `local-path-check` | Hard-coded local paths (absolute home paths + optional `.local-path-deny`) |
 | `frontmatter-schema-check` | List items in knowledge-entry frontmatter sit under list-typed keys |
+| `knowledge-impact-check` | Report affected Skills, scenario tools and FAQs. Reject broken or non-official Base references. [knowledge_refs](knowledge/README.md) |
 | `knowledge-anchor-check` | Every `code:` / `test:` evidence anchor in an OFFICIAL knowledge entry points to a file and symbol that exist; each OFFICIAL entry has at least one such anchor |
 | `diagram-check` | `flow-*.md` / `state-*.md` must include a mermaid diagram |
 | `prose-length-check` | A single `<p>` in public HTML pages must not exceed 220 characters |

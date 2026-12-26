@@ -13,6 +13,7 @@
 | 工具 | 干什么 | 只读 |
 |---|---|---|
 | `harness install` | 装机：常驻规则指针进 `~/.claude/CLAUDE.md`、按注册表把钩子写进 `settings.json`、软链 skills；幂等。**默认只预演，加 `--apply` 才写**；`--check` 只体检；`settings.json` 解析失败则中止不写 | 否（`--apply` 时写 Claude 配置目录，写前备份） |
+| `knowledge-mrs` | 查询知识仓 Open MR，含 Draft，可按主题过滤 | 是 |
 | `hook-feedback` | 给钩子判定打回执（拦对 / 误报），补上误报率这一格 | 否（追加一行回执） |
 | `devflow-metrics` | 体系健康度：钩子拦截、规则总量、失败形状库载体分布、review 标记；测不了的显式列出 | 否（配了 stateDir 写报告；配了落地命令交出一行 JSON） |
 | `spec-reachability` | 规范仓「死知识」体检：从 README / rules / skills 出发走不到的 md | 是 |

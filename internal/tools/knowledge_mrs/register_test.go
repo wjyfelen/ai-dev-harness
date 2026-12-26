@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// @positive-control: a Draft and an exact key on page two must both be returned.
 func TestList(t *testing.T) {
 	calls := 0
 	get := func(_ context.Context, path string) gitlab.Response {

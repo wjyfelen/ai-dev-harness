@@ -56,7 +56,10 @@ gocyclo:
 # 已实现的门。deny-words-check 的词表在仓外：项目 CI 变量 HARNESS_DENY_WORDS_FILE（类型 File）注入，没设则打印跳过。
 harness-checks:
   extends: .go_base
+  variables:
+    GIT_DEPTH: "0"
   script:
+    - go run ./cmd/harness check knowledge-impact-check . "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}"
     - go run ./cmd/harness check registry-check .
     - go run ./cmd/harness check frontmatter-schema-check .
     - go run ./cmd/harness check knowledge-anchor-check .

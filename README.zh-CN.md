@@ -401,7 +401,7 @@ gofmt -l cmd internal && go vet ./... && go test -race -count=1 ./...
 go run ./cmd/harness list                                   # 全部门名
 for g in registry-check frontmatter-schema-check prose-length-check author-voice-check diagram-check \
          skills-registry-check secret-scan deny-words-check local-path-check link-check table-check \
-         failure-regression-check agent-review-check knowledge-anchor-check; do
+         failure-regression-check agent-review-check knowledge-anchor-check knowledge-impact-check; do
   go run ./cmd/harness check "$g" . >/dev/null 2>&1 && echo "ok  $g" || echo "RED $g"
 done
 HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # 读 HEAD 的 blob；仓库还没有提交时打印「跳过」
@@ -416,6 +416,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # �
 | `deny-words-check` | 仓外词表里的词不许出现在本仓（`HARNESS_DENY_WORDS_FILE`） |
 | `local-path-check` | 写死本机路径（绝对 home 路径 + 可选 `.local-path-deny`） |
 | `frontmatter-schema-check` | 知识条目 frontmatter 的列表项挂在列表型键下 |
+| `knowledge-impact-check` | 反查受影响的 Skill、场景工具和 FAQ，拦截失效或非正式 Base 引用。 [knowledge_refs](knowledge/README.md) |
 | `knowledge-anchor-check` | 正式知识条目的 `code:` / `test:` 证据锚点指向的文件与符号必须存在；正式条目至少有一条可重验锚点 |
 | `diagram-check` | `flow-*.md` / `state-*.md` 必须带 mermaid 图 |
 | `prose-length-check` | 对外 HTML 页面单个 `<p>` 不超过 220 字 |

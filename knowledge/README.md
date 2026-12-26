@@ -48,3 +48,22 @@ Base 定义规则并映射代码块，FAQ 提供问法和入口，Skill 组织�
 - CI 门 `frontmatter-schema-check`：证据条目必须挂在 `evidence:` 下，否则会被静默丢出重验范围
 - 钩子 `knowledge-backfill-nudge`：研发流程 ⑤ 关提醒把排查和需求里新搞清楚的事实回写进来
 - `OFFICIAL` 条目没有任何可重验的代码证据，同样判红：没有锚点的知识等于没人看管的知识
+
+## 反查业务依赖
+
+在同一仓库的 `SKILL.md`、场景化工具旁的 `SCENARIO.md` 或 `knowledge/` 下的 Markdown 文件头中声明直接依赖。原子工具和通用代码检查规则不挂业务依赖。一个流程已经用 Skill 承载时无需再建场景文件。
+
+```yaml
+---
+knowledge_refs:
+  - knowledge/domains/coupon/base/lifecycle.md
+  - knowledge/domains/promotion/base/stacking.md
+---
+```
+
+每行两个空格、短横线和一个仓根相对路径。只支持这种块列表。正文写明依赖影响哪个步骤，见[Skill 示例](../examples/coupon-refund/SKILL.md)和[场景工具示例](../examples/coupon-troubleshooting/SCENARIO.md)。
+
+- 删除前运行 `harness check knowledge-impact-check .` 查看当前全部依赖，包括 Base 之间的间接依赖。
+- MR 中运行 `harness check knowledge-impact-check . <基线提交SHA>`，需配置 Git。按基线与当前工作树差异列出 REVIEW，基线为空或全零时列出全部。检查始终扫描所有声明。
+- INVALID 表示目标已删除、路径失效、引用自身或目标不是正式 Base，检查失败。迁移时同步改引用，退役时核对相关步骤并修改或撤销流程。
+- REVIEW 只提示复核，不会自动改写流程。报告基于当前快照，无法发现同时被移除的声明、未声明的自然语言依赖或其他仓库中的消费者。评审时一并核对删除前的依赖和本次 Diff。

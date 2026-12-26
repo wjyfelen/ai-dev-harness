@@ -6,7 +6,7 @@
 //
 // 判据（只查结构，不查内容对不对）：
 //
-//	① frontmatter 里 `  - ` 开头的列表项，上面最近的顶格键不是列表型键（evidence / anchors / tags / source_env）→ 报
+//	① frontmatter 里 `  - ` 开头的列表项，上面最近的顶格键不是列表型键（evidence / anchors / tags / source_env / knowledge_refs）→ 报
 //	② `evidence:` 键存在时，下面必须至少有一条 `  - `
 //	③ `- code:` / `- human:` / `- test:` / `- prod:` / `- issue:` / `- dep:` 是 evidence 条目形态，挂在别的列表键下也报
 //
@@ -35,7 +35,7 @@ func init() {
 }
 
 var (
-	listKeys     = map[string]bool{"evidence": true, "anchors": true, "tags": true, "source_env": true}
+	listKeys     = map[string]bool{"evidence": true, "anchors": true, "tags": true, "source_env": true, "knowledge_refs": true}
 	evidenceItem = regexp.MustCompile(`^\s+-\s*(code|human|test|prod|issue|dep)\s*:`)
 	keyRe        = regexp.MustCompile(`^([a-z_][a-z0-9_]*):`)
 	itemRe       = regexp.MustCompile(`^\s+-\s`)
@@ -158,7 +158,7 @@ func report(w io.Writer, bad []Finding) {
 	fmt.Fprintln(w, "条目因此静默退出自动更新体系（rules/always-on.md §0.6「死知识」）。")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "怎么改：把这些 `  - ` 行挪到它应该属于的列表型键下面")
-	fmt.Fprintln(w, "（evidence / anchors / tags / source_env），顺序不重要，位置重要。")
+	fmt.Fprintln(w, "（evidence / anchors / tags / source_env / knowledge_refs），顺序不重要，位置重要。")
 }
 
 func run(e *registry.Env) int {

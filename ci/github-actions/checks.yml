@@ -21,6 +21,8 @@ jobs:
       GOCYCLO_VERSION: "v0.6.0"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -54,6 +56,11 @@ jobs:
       - name: frontmatter-schema-check
         if: ${{ !cancelled() }}
         run: go run ./cmd/harness check frontmatter-schema-check .
+      - name: knowledge-impact-check
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: go run ./cmd/harness check knowledge-impact-check . "$BASE_SHA"
       - name: knowledge-anchor-check
         if: ${{ !cancelled() }}
         run: go run ./cmd/harness check knowledge-anchor-check .

@@ -1,5 +1,8 @@
 ---
 type: faq
+knowledge_refs:
+  - knowledge/domains/coupon/base/lifecycle.md
+  - knowledge/domains/promotion/base/stacking.md
 domain: coupon
 status: OFFICIAL
 confidence: high

@@ -10,6 +10,7 @@ import (
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/failure_regression_check" // failure-regression-check
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/frontmatter_schema_check" // frontmatter-schema-check
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/knowledge_anchor_check"   // knowledge-anchor-check
+	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/knowledge_impact_check"   // knowledge-impact-check
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/link_check"               // link-check
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/local_path_check"         // local-path-check
 	_ "github.com/wjyfelen/ai-dev-harness/internal/checks/prose_length_check"       // prose-length-check
