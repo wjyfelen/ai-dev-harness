@@ -30,6 +30,13 @@ jobs:
           AFTER: ${{ github.event.after }}
           HARNESS_CMD_GIT: git
         run: bash ci/github-actions/knowledge-update.sh
+      - name: Classify unresolved Base overlaps even when the map check fails
+        if: "!cancelled() && vars.KNOWLEDGE_ADJUDICATE == 'true'"
+        env:
+          MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
+          MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
+        run: python3 ci/github-actions/knowledge_adjudicate.py "$RUNNER_TEMP/knowledge-report/coverage.json"
       - name: Preserve reports even on failed checks
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

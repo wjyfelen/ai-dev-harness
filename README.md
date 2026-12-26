@@ -60,7 +60,12 @@ Three data flows:
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
-    B --> C{"Checks pass and proposals enabled?"}
+    B --> U{"Unapproved Base overlap on a function?"}
+    U -->|Yes, review enabled| V["Compare rules and code, validate quotes and lines"]
+    V --> W["Record findings by fingerprint and keep the check blocked"]
+    W --> H
+    U -->|Yes, review disabled| H
+    U -->|No| C{"Checks pass and proposals enabled?"}
     C -->|Disabled or no source changes| D["Report only"]
     C -->|Failed checks| H["Manual investigation"]
     C -->|Incremental changes| E["Draft Base text"]
