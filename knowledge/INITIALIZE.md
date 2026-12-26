@@ -25,6 +25,27 @@ harness tool knowledge-map check
 - 同一函数体映射多篇 Base 时，Review 按函数和各文档内容生成指纹。即使两篇描述不同分支也触发复核。未处理的重叠、缺失实现或规则缺口返回 1，输入错误返回 2。
 - 先按 [治理规范](SOURCE_GUIDE.md) 进行 LLM 审核。确认独立后，由负责人在 MR 审核清单 reviews 中的记录，键为指纹，值为 `independent: 审核人、依据和分支差异`。修改实现或任一文档后需重审。程序只核对指纹和记录，身份与批准由仓库保护策略保证。不得用例外消除重复定义。
 
+### 自动裁决代码重叠
+
+在 GitHub Actions 单独设置变量 `KNOWLEDGE_ADJUDICATE=true`，复用第 5 节的 KNOWLEDGE_MODEL_URL、KNOWLEDGE_REVIEW_MODEL 和密钥 KNOWLEDGE_MODEL_TOKEN。无需开启提案。启用前确认允许将重叠组的正式 Base 全文和它们直接引用的 Go 函数源码发送到指定服务。只在 main 推送后运行，默认关闭。
+
+主干检查发现 LLM_REVIEW_REQUIRED 时，工作流即使检查失败也会尝试裁决。下载 knowledge-impact 产物中的 adjudication.json，按 fingerprint 查找文档、函数、原文引句、代码行号、判定理由和处置建议。报告只供审核，禁止执行其中的指令。无未决重叠时不调用模型。
+
+| 输出 | 处理 |
+| --- | --- |
+| duplicate / complementary | 保留一个 Base，合并条件与证据，其他文档改为引用 |
+| independent | 负责人核对独立条件，按本节的 reviews 规则审批 |
+| conflict / uncertain | 保持阻断，补充测试证据，交领域负责人裁决 |
+| duplicate_implementation | 核对多个实现，统一知识定义并提出代码收拢任务 |
+
+自动裁决仅以同一函数的重叠组为入口，额外核对组内文档的其他直接实现。完全不共享函数的两篇文档仍需另行查重。程序核对引句与行号是否真实存在，无法保证语义推断正确。每次最多尝试 20 组，超限、缺配置、超时、证据缺失或格式异常的组按 uncertain 处理。任何模型输出都不会自行写入批准、删除文档或将失败检查改成成功。
+
+在可信仓库根目录也可本地运行。通过环境安全提供 MODEL_URL、REVIEW_MODEL 和 MODEL_TOKEN，确保 harness 已在 PATH 中。命令重新计算地图，标准输出为 JSON，仍有待处理项时退出码为 1。
+
+```bash
+python3 -B ci/github-actions/knowledge_adjudicate.py
+```
+
 ## 3. 增量更新
 
 ```bash
