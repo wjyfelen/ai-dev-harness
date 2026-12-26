@@ -32,7 +32,7 @@ It targets three failure modes inherent to working with an AI:
 flowchart TB
     L1["<b>① Assets · sources of truth in git</b> (MR-protected, reproducible)<br/>criteria | static facts: knowledge base | checkpoints + scenario tools | runtime facts: atomic tools"]
     L2["<b>② Distribution · runtime location ~/.claude</b><br/>rules @-pointer | hook registration | skill links (written by harness install, audited by --check)"]
-    L3["<b>③ Execution</b> (two kinds of process, one set of assets)<br/>interactive sessions: a person present, fourteen gates, three hard stops | automated tasks: unattended schedules"]
+    L3["<b>③ Execution</b> (two kinds of process, one set of assets)<br/>interactive sessions: a person present, fourteen gates, three hard stops | automated tasks: schedules and main pushes"]
     L4["<b>④ Capabilities</b> (used by sessions and tasks)<br/>skills: loaded by trigger words, orchestration only | hooks: block at the moment of action | tools: fetch facts, no judgement"]
     L5["<b>⑤ Targets</b> (permissions by environment)<br/>business repos: open MRs, never merge | test environment: writes double-confirmed | production: read-only"]
     EV["<b>Evaluation</b> (outside the system under test)<br/>golden set | deterministic assertions | regression gate"]
@@ -41,7 +41,7 @@ flowchart TB
     L2 -- "load" --> L3
     L3 -- "call" --> L4
     L4 -- "act on" --> L5
-    L5 -. "feed back: merge → knowledge re-check · mistake → ledger → checkpoint · real question → FAQ" .-> L1
+    L5 -. "feed back: merge → knowledge re-check → optional draft PR · mistake → ledger → checkpoint · real question → FAQ" .-> L1
     L3 -. "answer snapshots" .-> EV
     EV -. "regression = red" .-> L1
 ```
@@ -54,6 +54,25 @@ Three data flows:
 | Distribute | assets → runtime location → session | A rule is changed in one place only; rules (via the `@` pointer) and skills (via links) point straight at this repo, so a change takes effect at once; `harness install --check` reports what the runtime location is missing |
 | Execute | session / task → capabilities → targets | Capabilities decide what *can* be done; checkpoints decide what *cannot* |
 | Feed back | targets → assets | Merged code triggers knowledge re-verification; mistakes go into the ledger and become checkpoints on the second occurrence; real questions fill the FAQ. **The longer it runs, the more accurate the assets get** |
+
+### Knowledge updates after a push to main
+
+```mermaid
+flowchart TD
+    A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
+    B --> C{"Checks pass and proposals enabled?"}
+    C -->|Disabled or no source changes| D["Report only"]
+    C -->|Failed checks| H["Manual investigation"]
+    C -->|Incremental changes| E["Draft Base text"]
+    E --> F{"Independent review"}
+    F -->|No change| D
+    F -->|Rejected or uncertain| H
+    F -->|Approved| G{"Recheck scope, references and main revision"}
+    G -->|Failed| H
+    G -->|Passed| I["Open draft PR for human review"]
+```
+
+[Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
 
 ### Four sources of truth plus evaluation: one job each
 

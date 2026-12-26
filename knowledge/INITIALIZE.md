@@ -65,6 +65,24 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 
 ## 5. GitHub 主干推送
 
-[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。只读仓库，不调用模型、不创建 PR、不修改正式知识。
+[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR，工作流不会自动合入正式知识。
 
 在 Actions 的 Knowledge impact on main 查看摘要。下载保留 14 天的 knowledge-impact 产物，按 event.txt 核对提交范围，再读 knowledge-update.json 的 Recheck 和下游清单。覆盖、引用、锚点或断链检查失败会标红，已生成的报告仍尝试上传。首次创建主干或旧提交不可达时全量分析当前文件，历史删除需人工复核。推送后检查无法阻止已经完成的合并。
+
+### 可选开启知识草稿 PR
+
+在仓库 Settings → Secrets and variables → Actions 配置以下项目。启用前确认允许向该服务发送变更的 Go 源码差异、受影响的 Base 全文、业务入口和下游路径。仅使用团队认可的服务。
+
+| 类型 | 名称 | 用途 |
+| --- | --- | --- |
+| Variable | KNOWLEDGE_MODEL_URL | 支持 Chat Completions 的完整 HTTPS 地址 |
+| Variable | KNOWLEDGE_DRAFT_MODEL | 起草模型名 |
+| Variable | KNOWLEDGE_REVIEW_MODEL | 独立复核调用的模型名，建议与起草模型不同 |
+| Secret | KNOWLEDGE_MODEL_TOKEN | 两次调用共用的服务令牌 |
+| Variable | KNOWLEDGE_PROPOSE | 完成配置后设为 true，删除或关闭即恢复仅报告模式 |
+
+在 Settings → Actions → General 允许 GitHub Actions 创建 PR。起草任务只有仓库读权限。复核通过后，独立发布任务重新计算影响范围，只允许替换现有正式 Base 正文，保留证据和元数据。通过检查后创建 knowledge/auto-加提交 SHA 的草稿分支，等待人工核对代码证据和 FAQ、Skill、场景工具的联动。
+
+全量分析、未映射变更、需要新增或删除规则、复核不确定以及发布前主干已变化时，由领域负责人按报告复查。无更新时不创建 PR。同一提交重跑复用已有 PR，不覆盖分支。不同推送可能影响同一知识点，审核时需对照最新主干和已有提案。仅修改知识文档不会再次调用模型。
+
+本地模拟模型与发布接口可运行 `python3 -B -m unittest discover -s ci/github-actions`。
