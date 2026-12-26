@@ -1,0 +1,100 @@
+name: Knowledge impact on main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  knowledge-update:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.after }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build Harness
+        run: go build -o "$RUNNER_TEMP/harness" ./cmd/harness
+      - name: Trace changed implementations and consumers
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          HARNESS_CMD_GIT: git
+        run: bash ci/github-actions/knowledge-update.sh
+      - name: Preserve reports even on failed checks
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: knowledge-impact-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/knowledge-report/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Draft and independently review affected Base text
+        id: proposal
+        if: success() && vars.KNOWLEDGE_PROPOSE == 'true'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          DRAFT_MODEL: ${{ vars.KNOWLEDGE_DRAFT_MODEL }}
+          REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
+          MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
+        run: python3 ci/github-actions/knowledge_pr.py prepare
+      - name: Transfer approved text only
+        id: transfer
+        if: steps.proposal.outputs.approved == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: approved-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/knowledge-report/approved.json
+          retention-days: 1
+          if-no-files-found: error
+    outputs:
+      approved: ${{ steps.proposal.outputs.approved }}
+      artifact: ${{ steps.transfer.outputs.artifact-id }}
+
+  knowledge-pr:
+    needs: knowledge-update
+    if: needs.knowledge-update.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BEFORE: ${{ github.event.before }}
+      AFTER: ${{ github.event.after }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.after }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.knowledge-update.outputs.artifact }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/knowledge-report
+      - name: Recompute scope and validate changes
+        env:
+          HARNESS_CMD_GIT: git
+        run: |
+          go build -o "$RUNNER_TEMP/harness" ./cmd/harness
+          python3 ci/github-actions/knowledge_pr.py apply
+      - name: Open draft PR without merging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 ci/github-actions/knowledge_pr.py publish

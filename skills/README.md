@@ -69,6 +69,7 @@ skill 只要依赖一份仓外的文档（文档平台上的规范、PRD、另�
 
 | skill | 触发 | 对应规范 |
 |---|---|---|
+| [knowledge-init](knowledge-init/SKILL.md) | 从业务入口建知识基线、补缺口、复核代码变更 | [初始化与验收](../knowledge/INITIALIZE.md) |
 | [dev-flow](dev-flow/SKILL.md) | 要求实现需求或功能、修改接口、修复缺陷、编写或修订技术方案；讨论实现方案或排查定位问题时也走（至少方案关的读知识与收尾的知识回补） | [`docs/process/dev-flow.md`](../docs/process/dev-flow.md) |
 | [post-release-review](post-release-review/SKILL.md) | 「上线后 review」「发布完看一下监控和日志」「灰度有没有问题」 | 判据真源：团队的发布观察预案（每次触发重拉）；只编排原子工具 |
 | [error-log-governance](error-log-governance/SKILL.md) | 「治理 error 日志」「error 日志噪音」；以及「日志治理」「冗余日志」「日志量太大」「删日志」 | [`docs/ops/log-governance.md`](../docs/ops/log-governance.md)（指针，判据在 skill 本体） |

@@ -5,8 +5,8 @@ status: OFFICIAL
 confidence: high
 source_env: [code, test]
 evidence:
-  - code: "examples/promo-engine/stock.go#Stock 库存与预算的扣减与归还"
-  - code: "examples/promo-engine/stock.go#Reserve 不足即失败、同一键幂等"
+  - code: "examples/promo-engine/stock.go#Release@Stock 归还预留库存"
+  - code: "examples/promo-engine/stock.go#Reserve@Stock 不足即失败、同一键幂等"
   - test: "examples/promo-engine/promo_test.go#TestStockNeverOversells 100 个并发抢 10 份不超发，重复归还只还一次"
 owner: maintainers
 updated_at: "2026-11-13"

@@ -82,3 +82,7 @@ go run ./cmd/harness tool agent-eval --suite eval/cases/promo-kb --input eval/ex
 ## 实测
 
 把第 1 题的快照改成「这张券用不了，可能是系统故障」后与基线比较：退出码 1，报出该题退化，并逐条列出缺「未达门槛」「赠品」「80」、出现禁答内容「系统故障」；恢复原快照后退出码 0。
+
+## 真实采集
+
+使用 [--live 适配器协议](../knowledge/INITIALIZE.md)，与离线 --input 二选一。

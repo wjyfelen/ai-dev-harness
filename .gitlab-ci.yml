@@ -56,7 +56,20 @@ gocyclo:
 # 已实现的门。deny-words-check 的词表在仓外：项目 CI 变量 HARNESS_DENY_WORDS_FILE（类型 File）注入，没设则打印跳过。
 harness-checks:
   extends: .go_base
+  variables:
+    GIT_DEPTH: "0"
+  artifacts:
+    when: always
+    paths: [knowledge-update.json, knowledge-report.json]
+    expire_in: 7 days
   script:
+    - |
+      BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}"
+      if [ -n "$(printf '%s' "$BASE" | tr -d 0)" ]; then
+        go run ./cmd/harness tool knowledge-map changes "$BASE" > knowledge-update.json || { cat knowledge-update.json; exit 1; }
+      fi
+    - go run ./cmd/harness tool knowledge-map check > knowledge-report.json || { cat knowledge-report.json; exit 1; }
+    - go run ./cmd/harness check knowledge-impact-check . "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-${CI_COMMIT_BEFORE_SHA:-}}"
     - go run ./cmd/harness check registry-check .
     - go run ./cmd/harness check frontmatter-schema-check .
     - go run ./cmd/harness check knowledge-anchor-check .
@@ -72,3 +85,17 @@ harness-checks:
     - go run ./cmd/harness check table-check .
     - go run ./cmd/harness check failure-regression-check .
     - go run ./cmd/harness check agent-review-check .
+
+# Opt in only on trusted, protected default-branch pushes with local read-only adapters.
+knowledge-proposal:
+  extends: .go_base
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $KNOWLEDGE_PROPOSE == "true"'
+  script:
+    - go run ./cmd/harness tool knowledge-map propose "$CI_COMMIT_BEFORE_SHA" > knowledge-proposal.json
+  artifacts:
+    when: always
+    expire_in: 1 day
+    paths: [knowledge-proposal.json]

@@ -2,6 +2,8 @@
 
 **收到问题后不要全量读 `knowledge/`。** 先按本文定位到具体文件，再按需读取。
 
+准备新增、修改或删除知识时，先按[知识源构建规范](SOURCE_GUIDE.md)全库查重。
+
 ## 本文只路由正式区
 
 下面的路由表只指向 `status: OFFICIAL` 的条目。按本文走，读不到未核实的内容，不需要逐篇判断能不能信。
@@ -18,6 +20,8 @@
 07  作答时引用条目路径与它的证据锚点；知识库答不上来的，记为知识缺口
 ```
 
+若正式区无法解答，按[知识回补流程](../docs/process/dev-flow.md) §⑤ 检索 Open MR，再回源核实。待定提案不能作为正式依据。仅有可复用增量时才在提交前复查并复用或新建 MR。
+
 ## 二、按域路由
 
 | 线索 | 域 | 入口 |
@@ -27,6 +31,8 @@
 | 加价购、换购、加 1 元得 | addon | [domains/addon/README.md](domains/addon/README.md) |
 | 套餐、组合、捆绑价 | combo | [domains/combo/README.md](domains/combo/README.md) |
 | 多个优惠一起用、叠加、互斥、分摊、部分退款、库存、预算、超发 | promotion（跨玩法共用） | [domains/promotion/README.md](domains/promotion/README.md) |
+
+共用规则入口：[订单行门槛资格](domains/promotion/base/threshold.md) · [优惠券使用资格](domains/coupon/base/eligibility.md)
 
 ## 三、常见问题 → 条目
 

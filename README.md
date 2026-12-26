@@ -1,5 +1,7 @@
 # ai-dev-harness
 
+Start with [knowledge-init](skills/knowledge-init/SKILL.md) and [map business entries to Go implementations](knowledge/INITIALIZE.md).
+
 **English** | [简体中文](README.zh-CN.md)
 
 A development workflow for Claude Code: **always-on rules + process criteria + skills + hooks + CI gates**.
@@ -30,7 +32,7 @@ It targets three failure modes inherent to working with an AI:
 flowchart TB
     L1["<b>① Assets · sources of truth in git</b> (MR-protected, reproducible)<br/>criteria | static facts: knowledge base | checkpoints + scenario tools | runtime facts: atomic tools"]
     L2["<b>② Distribution · runtime location ~/.claude</b><br/>rules @-pointer | hook registration | skill links (written by harness install, audited by --check)"]
-    L3["<b>③ Execution</b> (two kinds of process, one set of assets)<br/>interactive sessions: a person present, fourteen gates, three hard stops | automated tasks: unattended schedules"]
+    L3["<b>③ Execution</b> (two kinds of process, one set of assets)<br/>interactive sessions: a person present, fourteen gates, three hard stops | automated tasks: schedules and main pushes"]
     L4["<b>④ Capabilities</b> (used by sessions and tasks)<br/>skills: loaded by trigger words, orchestration only | hooks: block at the moment of action | tools: fetch facts, no judgement"]
     L5["<b>⑤ Targets</b> (permissions by environment)<br/>business repos: open MRs, never merge | test environment: writes double-confirmed | production: read-only"]
     EV["<b>Evaluation</b> (outside the system under test)<br/>golden set | deterministic assertions | regression gate"]
@@ -39,7 +41,7 @@ flowchart TB
     L2 -- "load" --> L3
     L3 -- "call" --> L4
     L4 -- "act on" --> L5
-    L5 -. "feed back: merge → knowledge re-check · mistake → ledger → checkpoint · real question → FAQ" .-> L1
+    L5 -. "feed back: merge → knowledge re-check → optional draft PR · mistake → ledger → checkpoint · real question → FAQ" .-> L1
     L3 -. "answer snapshots" .-> EV
     EV -. "regression = red" .-> L1
 ```
@@ -52,6 +54,25 @@ Three data flows:
 | Distribute | assets → runtime location → session | A rule is changed in one place only; rules (via the `@` pointer) and skills (via links) point straight at this repo, so a change takes effect at once; `harness install --check` reports what the runtime location is missing |
 | Execute | session / task → capabilities → targets | Capabilities decide what *can* be done; checkpoints decide what *cannot* |
 | Feed back | targets → assets | Merged code triggers knowledge re-verification; mistakes go into the ledger and become checkpoints on the second occurrence; real questions fill the FAQ. **The longer it runs, the more accurate the assets get** |
+
+### Knowledge updates after a push to main
+
+```mermaid
+flowchart TD
+    A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
+    B --> C{"Checks pass and proposals enabled?"}
+    C -->|Disabled or no source changes| D["Report only"]
+    C -->|Failed checks| H["Manual investigation"]
+    C -->|Incremental changes| E["Draft Base text"]
+    E --> F{"Independent review"}
+    F -->|No change| D
+    F -->|Rejected or uncertain| H
+    F -->|Approved| G{"Recheck scope, references and main revision"}
+    G -->|Failed| H
+    G -->|Passed| I["Open draft PR for human review"]
+```
+
+[Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
 
 ### Four sources of truth plus evaluation: one job each
 
@@ -68,10 +89,14 @@ What this repo contains today:
 | Layer | Contents here | Status |
 |---|---|---|
 | Criteria | always-on rules, the fourteen-gate flow, writing / coding / security / performance standards, the design template, the failure-mode ledger | ✅ [`rules/`](rules/always-on.md) · [`docs/`](#documentation-index) · [`skills/`](skills/README.md) |
-| Static facts | a public marketing knowledge base as the example (coupons, Gift (free gift), Add-on (add-on purchase), Bundle / Combo (bundle pricing), plus cross-promotion stacking, allocation and stock), anchored to the reference implementation [`examples/promo-engine`](examples/promo-engine/); anchor re-verification gate `knowledge-anchor-check`, structure gate `frontmatter-schema-check`, gate-⑤ backfill hook `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md) (entry point [ROUTING.md](knowledge/ROUTING.md)); 🚧 the pipeline that drafts updates after merges is to come |
+| Static facts | a public marketing knowledge base as the example (coupons, Gift (free gift), Add-on (add-on purchase), Bundle / Combo (bundle pricing), plus cross-promotion stacking, allocation and stock), anchored to the reference implementation [`examples/promo-engine`](examples/promo-engine/); anchor re-verification gate `knowledge-anchor-check`, structure gate `frontmatter-schema-check`, gate-⑤ backfill hook `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md) (entry point [ROUTING.md](knowledge/ROUTING.md)); CI reports coverage and change impact. Drafting and independent review require configured adapters. |
 | Checkpoints + scenario tools | hooks, CI gates guarding the rules themselves, metrics and review-accuracy tools | ✅ [`internal/hooks/`](internal/hooks/) · [`internal/checks/`](internal/checks/) · [`internal/tools/`](internal/tools/) · [`ci/`](ci/) |
 | Runtime facts | the atomic-tool contract (`--describe` self-description, one output envelope, error classes with next actions, safety checks before anything else) and two examples: read-only SQL `db-query`, Feishu group messages `lark-messages` | ✅ contract and examples in [`examples/facts/`](examples/facts/README.md); real tools are provided by the user for their own platform |
 | Evaluation | the judging engine `harness tool agent-eval` (nine deterministic assertion types, baseline comparison, regression gate, no false greens); seven golden questions for the marketing knowledge assistant with example snapshots and a baseline; how to build an eval set | ✅ [`eval/`](eval/README.md), regression gate wired into CI (it judges synthetic example snapshots, so it only demonstrates the mechanism; it does not measure a live agent); 🚧 LLM judge and automatic feedback from production reviews to come |
+
+The [knowledge design](knowledge/SOURCE_GUIDE.md) assigns each business rule to one Base document backed by implementation code. FAQs and Skills reference that definition. Overlapping code requires review, with unresolved cases escalated to a domain owner.
+
+For knowledge changes, open MRs (including drafts) serve as the staging area. Use `harness tool knowledge-mrs [knowledge-id]` to find related GitLab proposals before investigating a gap and again before submitting. See the [knowledge workflow](docs/process/dev-flow.md) (§⑤).
 
 **Why split by rate of change**: criteria change with experience, facts change with the code, tools change with the platform — three different rhythms.
 Mixed together, any change disturbs the other two; kept apart, knowledge self-updates touch only the knowledge base, which is what makes it safe to grant automatic merges to that layer alone.
@@ -399,7 +424,7 @@ gofmt -l cmd internal && go vet ./... && go test -race -count=1 ./...
 go run ./cmd/harness list                                   # all gate names
 for g in registry-check frontmatter-schema-check prose-length-check author-voice-check diagram-check \
          skills-registry-check secret-scan deny-words-check local-path-check link-check table-check \
-         failure-regression-check agent-review-check knowledge-anchor-check; do
+         failure-regression-check agent-review-check knowledge-anchor-check knowledge-impact-check; do
   go run ./cmd/harness check "$g" . >/dev/null 2>&1 && echo "ok  $g" || echo "RED $g"
 done
 HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # reads blobs at HEAD; prints a skip if the repo has no commits yet
@@ -414,6 +439,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # r
 | `deny-words-check` | Words from the out-of-repo list must not appear in this repo (`HARNESS_DENY_WORDS_FILE`) |
 | `local-path-check` | Hard-coded local paths (absolute home paths + optional `.local-path-deny`) |
 | `frontmatter-schema-check` | List items in knowledge-entry frontmatter sit under list-typed keys |
+| `knowledge-impact-check` | Report affected Skills, scenario tools and FAQs. Reject broken or non-official Base references. [knowledge_refs](knowledge/README.md) |
 | `knowledge-anchor-check` | Every `code:` / `test:` evidence anchor in an OFFICIAL knowledge entry points to a file and symbol that exist; each OFFICIAL entry has at least one such anchor |
 | `diagram-check` | `flow-*.md` / `state-*.md` must include a mermaid diagram |
 | `prose-length-check` | A single `<p>` in public HTML pages must not exceed 220 characters |

@@ -1,5 +1,7 @@
 # ai-dev-harness
 
+从 [knowledge-init](skills/knowledge-init/SKILL.md) 开始，按[业务入口建立 Go 代码与知识的双向映射](knowledge/INITIALIZE.md)。
+
 [English](README.md) | **简体中文**
 
 给 Claude Code 用的研发 workflow：**常驻规则 + 流程判据 + skills + hooks + CI 门**。
@@ -28,7 +30,7 @@
 flowchart TB
     L1["<b>① 资产层 · git 真源</b>（受 MR 保护，换机器可复制）<br/>判据 ｜ 静态事实：知识库 ｜ 检查点 + 场景工具 ｜ 动态事实：原子工具"]
     L2["<b>② 分发层 · 运行位 ~/.claude</b><br/>规则 @ 指针 ｜ 钩子注册 ｜ skill 软链（harness install 写入，--check 体检）"]
-    L3["<b>③ 执行层</b>（两种进程，共用同一份资产）<br/>交互会话：人在场，走十四关，三个硬停点等人 ｜ 自动化任务：无人值守的定时任务"]
+    L3["<b>③ 执行层</b>（两种进程，共用同一份资产）<br/>交互会话：人在场，走十四关，三个硬停点等人 ｜ 自动化任务：定时任务与主干推送事件"]
     L4["<b>④ 能力层</b>（会话与任务都调它）<br/>skills：触发词加载，只做编排 ｜ 钩子：动作那一刻拦截 ｜ 工具：只取事实，不含判断"]
     L5["<b>⑤ 作用对象</b>（按环境分权限）<br/>业务仓：MR 只提不合 ｜ 测试环境：写操作双确认 ｜ 生产环境：只读"]
     EV["<b>评测</b>（独立于被评系统）<br/>黄金集 ｜ 确定性断言 ｜ 回归门"]
@@ -37,7 +39,7 @@ flowchart TB
     L2 -- "加载" --> L3
     L3 -- "调用" --> L4
     L4 -- "作用于" --> L5
-    L5 -. "回流：代码合入 → 知识重验 · 犯错 → 台账 → 检查点 · 真实提问 → FAQ" .-> L1
+    L5 -. "回流：代码合入 → 知识重验 → 可选草稿 PR · 犯错 → 台账 → 检查点 · 真实提问 → FAQ" .-> L1
     L3 -. "回答快照" .-> EV
     EV -. "有退化即判红" .-> L1
 ```
@@ -50,6 +52,25 @@ flowchart TB
 | 分发 | 资产 → 运行位 → 会话 | 改规则只改真源一处；规则经 `@` 指针、skill 经软链直接指向本仓，改完即生效；`harness install --check` 体检运行位缺什么 |
 | 执行 | 会话 / 任务 → 能力层 → 作用对象 | 能力层决定「能做什么」，检查点决定「什么做不了」 |
 | 回流 | 作用对象 → 资产 | 代码合入触发知识重验；犯错进台账、同类第二次升级成检查点；真实提问补 FAQ。**系统用得越久，资产越准** |
+
+### 主干推送后的知识更新
+
+```mermaid
+flowchart TD
+    A["推送到 main"] --> B["分析代码差异、Base 和下游依赖，保留影响报告"]
+    B --> C{"检查通过且开启提案？"}
+    C -->|关闭或无源码变化| D["仅保留报告"]
+    C -->|检查失败| H["人工排查"]
+    C -->|增量变更| E["模型起草 Base 正文"]
+    E --> F{"独立复核"}
+    F -->|无需修改| D
+    F -->|拒绝或不确定| H
+    F -->|通过| G{"重新校验范围、引用与主干版本"}
+    G -->|失败| H
+    G -->|通过| I["创建草稿 PR，等待人工审核"]
+```
+
+[配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告，正式知识由人工审核合入。
 
 ### 四类真源 + 评测：各管一件事
 
@@ -66,10 +87,14 @@ flowchart TB
 | 层 | 本仓里有什么 | 状态 |
 |---|---|---|
 | 判据 | 常驻规则、十四关流程、写作 / 代码 / 安全 / 性能规范、技术方案模版、失效模式台账 | ✅ [`rules/`](rules/always-on.md) · [`docs/`](#文档索引) · [`skills/`](skills/README.md) |
-| 静态事实 | 公共营销知识库示例（优惠券、赠品 Gift、加价购 Add-on、套餐 Bundle / Combo，及跨玩法的叠加、分摊、库存），锚定到参考实现 [`examples/promo-engine`](examples/promo-engine/)；锚点重验门 `knowledge-anchor-check`、结构门 `frontmatter-schema-check`、⑤ 关回补提醒钩子 `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md)（入口 [ROUTING.md](knowledge/ROUTING.md)）；🚧 代码合入后自动起草更新的流水线待补 |
+| 静态事实 | 公共营销知识库示例（优惠券、赠品 Gift、加价购 Add-on、套餐 Bundle / Combo，及跨玩法的叠加、分摊、库存），锚定到参考实现 [`examples/promo-engine`](examples/promo-engine/)；锚点重验门 `knowledge-anchor-check`、结构门 `frontmatter-schema-check`、⑤ 关回补提醒钩子 `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md)（入口 [ROUTING.md](knowledge/ROUTING.md)）；入口覆盖与变更清单已接入 CI；起草和独立复核需配置适配器 |
 | 检查点 + 场景工具 | 钩子、守规范自身的 CI 门、度量与 review 准确率工具 | ✅ [`internal/hooks/`](internal/hooks/) · [`internal/checks/`](internal/checks/) · [`internal/tools/`](internal/tools/) · [`ci/`](ci/) |
 | 动态事实 | 原子工具接入约定（`--describe` 自描述、统一输出信封、错误分类带下一步、安全检查先于一切）与两个示例：只读查库 `db-query`、读飞书群消息 `lark-messages` | ✅ 约定与示例 [`examples/facts/`](examples/facts/README.md)；真实工具由使用者按自己的平台提供 |
 | 评测 | 判定引擎 `harness tool agent-eval`（9 种确定性断言、基线比较、回归门、不许假绿）；营销知识库助手的 7 道黄金题、示例快照与基线；评测集建立思路 | ✅ [`eval/`](eval/README.md)，回归门已挂进 CI（判的是合成的示例快照，只演示机制，不代表测了真实 agent）；🚧 LLM 判官、线上复盘自动回流待补 |
+
+[知识库设计](knowledge/SOURCE_GUIDE.md)将知识分为 Base、FAQ 和 Skill。Base 唯一定义规则并映射实现代码，FAQ 和 Skill 引用它。
+
+知识新增、修改和删除统一走 MR。Open MR（含 Draft）就是待定区。咨询发现缺口时，排查前和提交前各查一次 `harness tool knowledge-mrs [knowledge-id]`，按主题复用。见[知识回补流程](docs/process/dev-flow.md) §⑤。
 
 **为什么按变化频率分层**：判据随经验改，事实随代码变，工具随平台升级，三者节奏完全不同。
 混在一起，任何一个变都要惊动另外两个；分开之后，知识自更新才可能只动知识库，自动合并也才敢只授权给它。
@@ -397,7 +422,7 @@ gofmt -l cmd internal && go vet ./... && go test -race -count=1 ./...
 go run ./cmd/harness list                                   # 全部门名
 for g in registry-check frontmatter-schema-check prose-length-check author-voice-check diagram-check \
          skills-registry-check secret-scan deny-words-check local-path-check link-check table-check \
-         failure-regression-check agent-review-check knowledge-anchor-check; do
+         failure-regression-check agent-review-check knowledge-anchor-check knowledge-impact-check; do
   go run ./cmd/harness check "$g" . >/dev/null 2>&1 && echo "ok  $g" || echo "RED $g"
 done
 HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # 读 HEAD 的 blob；仓库还没有提交时打印「跳过」
@@ -412,6 +437,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # �
 | `deny-words-check` | 仓外词表里的词不许出现在本仓（`HARNESS_DENY_WORDS_FILE`） |
 | `local-path-check` | 写死本机路径（绝对 home 路径 + 可选 `.local-path-deny`） |
 | `frontmatter-schema-check` | 知识条目 frontmatter 的列表项挂在列表型键下 |
+| `knowledge-impact-check` | 反查受影响的 Skill、场景工具和 FAQ，拦截失效或非正式 Base 引用。 [knowledge_refs](knowledge/README.md) |
 | `knowledge-anchor-check` | 正式知识条目的 `code:` / `test:` 证据锚点指向的文件与符号必须存在；正式条目至少有一条可重验锚点 |
 | `diagram-check` | `flow-*.md` / `state-*.md` 必须带 mermaid 图 |
 | `prose-length-check` | 对外 HTML 页面单个 `<p>` 不超过 220 字 |

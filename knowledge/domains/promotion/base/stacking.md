@@ -1,13 +1,17 @@
 ---
 type: base
+knowledge_refs:
+  - knowledge/domains/promotion/base/threshold.md
+  - knowledge/domains/coupon/base/eligibility.md
+  - knowledge/domains/promotion/base/allocation-refund.md
+  - knowledge/domains/coupon/base/calculation.md
 domain: promotion
 status: OFFICIAL
 confidence: high
 source_env: [code, test]
 evidence:
-  - code: "examples/promo-engine/stack.go#Stage 三类优惠的约定计算顺序"
+  - code: "examples/promo-engine/stack.go#eligibleWeights 折扣权重"
   - code: "examples/promo-engine/stack.go#StackCoupons 同组互斥、按顺序在剩余基数上计算"
-  - code: "examples/promo-engine/order.go#CountsForThreshold 优惠加进来的行不计入任何门槛"
   - test: "examples/promo-engine/promo_test.go#TestStackCoupons 同组只用第一张、第二张用剩余基数"
   - test: "examples/promo-engine/promo_test.go#TestStackNeverExceedsOrder 叠加总额不超过订单金额"
 owner: maintainers
@@ -32,7 +36,7 @@ anchors: ["FUNC:StackCoupons"]
 2. **互斥**：同一互斥组里的券只用第一张可用的；不同组、或不属于任何组的券可以叠加
 3. **剩余基数**：每张券算完就把优惠分摊到各行，下一张券的计算基数是各行剩下的金额
 4. **兜底**：叠加的优惠总额不超过订单金额，应付不会为负
-5. **门槛和券只认买家加购的商品**：赠品、加价购、套餐拆出的行不计入任何门槛，也不参与券的抵扣，防止「优惠自己解锁自己」和优惠叠在优惠上
+5. 按[订单行门槛资格](threshold.md)及券适用品类筛选抵扣行。
 
 ## 证据
 

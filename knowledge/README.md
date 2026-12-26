@@ -3,6 +3,20 @@
 本目录是体系架构里「静态事实」层的**示例**：用电商通用的营销玩法（优惠券、赠品、加价购、组合套餐）演示一个知识库该怎么组织、怎么被 AI 读到、怎么跟着代码不过期。
 内容是公共领域知识，锚定到本仓的参考实现 [`examples/promo-engine`](../examples/promo-engine/)；接入自己的业务时，照这个结构换成自己的域和代码即可。
 
+## 首次接入
+
+使用 [knowledge-init](../skills/knowledge-init/SKILL.md) 先确认业务入口，再建代码与知识的双向映射。参见[初始化、变更和评测](INITIALIZE.md)。
+
+## 知识分工
+
+Base 定义规则并映射代码块，FAQ 提供问法和入口，Skill 组织执行步骤。后两者链接到 Base。详见[知识源构建规范与治理设计](SOURCE_GUIDE.md)，其中列明重叠判定、人工裁决及尚待自动化的检查。
+
+## 如何更新
+
+首次建库和每次写入前，按[知识源构建规范](SOURCE_GUIDE.md)全库查重。一个知识点只在一份权威文档中定义，其他位置通过链接引用。
+
+正式区只经 MR 更新，待定区就是 Open MR（含 Draft）。[回补流程](../docs/process/dev-flow.md) §⑤ 说明如何按主题查重、复用和处理并发。GitLab 示例命令为 `harness tool knowledge-mrs coupon.faq.unavailable`，匹配 MR 描述的 `Knowledge-Key: coupon.faq.unavailable` 或约定的咨询分支。该工具只读，不自动发起或合并 MR。
+
 ## 怎么读
 
 **只从 [ROUTING.md](ROUTING.md) 进**：先抽线索，定位域，再读具体条目。不要全量读本目录——上下文塞得越多，越容易被无关信息带偏。
@@ -38,3 +52,22 @@
 - CI 门 `frontmatter-schema-check`：证据条目必须挂在 `evidence:` 下，否则会被静默丢出重验范围
 - 钩子 `knowledge-backfill-nudge`：研发流程 ⑤ 关提醒把排查和需求里新搞清楚的事实回写进来
 - `OFFICIAL` 条目没有任何可重验的代码证据，同样判红：没有锚点的知识等于没人看管的知识
+
+## 反查业务依赖
+
+在同一仓库的 `SKILL.md`、场景化工具旁的 `SCENARIO.md` 或 `knowledge/` 下的 Markdown 文件头中声明直接依赖。原子工具和通用代码检查规则不挂业务依赖。一个流程已经用 Skill 承载时无需再建场景文件。
+
+```yaml
+---
+knowledge_refs:
+  - knowledge/domains/coupon/base/lifecycle.md
+  - knowledge/domains/promotion/base/stacking.md
+---
+```
+
+每行两个空格、短横线和一个仓根相对路径。只支持这种块列表。正文写明依赖影响哪个步骤，见[Skill 示例](../examples/coupon-refund/SKILL.md)和[场景工具示例](../examples/coupon-troubleshooting/SCENARIO.md)。
+
+- 删除前运行 `harness check knowledge-impact-check .` 查看当前全部依赖，包括 Base 之间的间接依赖。
+- MR 中运行 `harness check knowledge-impact-check . <基线提交SHA>`，需配置 Git。按基线与当前工作树差异列出 REVIEW，基线为空或全零时列出全部。检查始终扫描所有声明。
+- INVALID 表示目标已删除、路径失效、引用自身或目标不是正式 Base，检查失败。迁移时同步改引用，退役时核对相关步骤并修改或撤销流程。
+- REVIEW 只提示复核，不会自动改写流程。报告基于当前快照，无法发现同时被移除的声明、未声明的自然语言依赖或其他仓库中的消费者。评审时一并核对删除前的依赖和本次 Diff。

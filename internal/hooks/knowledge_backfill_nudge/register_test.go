@@ -118,9 +118,13 @@ func TestRunEndToEnd(t *testing.T) {
 	}
 	feed(c, "s1", 1)
 	r := run(ctx, stop("s1"), c)
-	if r.Kind != hookio.KindBlock || !strings.Contains(r.Message, "本轮跑了 3 次调查类查询") ||
-		!strings.Contains(r.Message, "一次都没命中知识库") || !strings.Contains(r.Message, "知识仓（kb）") {
-		t.Fatalf("≥3 次调查、知识仓没动 → 应提醒，得 %+v", r)
+	if r.Kind != hookio.KindBlock {
+		t.Fatalf("expected nudge, got %+v", r)
+	}
+	for _, part := range []string{"本轮跑了 3 次调查类查询", "一次都没命中知识库", "知识仓（kb）", "提交前复查 Open MR", "禁止直写主干", "代码合入后按最新主干校准"} {
+		if !strings.Contains(r.Message, part) {
+			t.Errorf("missing %s in %s", part, r.Message)
+		}
 	}
 	if r := run(ctx, stop("s1"), c); !r.IsPass() {
 		t.Fatalf("一个会话最多吵一次，得 %+v", r)

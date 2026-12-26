@@ -1,0 +1,88 @@
+# 从业务入口初始化和维护 Go 知识库
+
+在仓根使用 [knowledge-init](../skills/knowledge-init/SKILL.md)。首次接入请从一个业务场景开始，先核对地图，再扩展范围。默认命令只读本地文件，输出 JSON。示例使用 [营销实现](../examples/promo-engine/)，入口由人和 Agent 结合路由、调用方与测试核实。
+
+## 1. 用三个入口验证一份规则
+
+```bash
+harness tool knowledge-map discover examples/promo-engine
+harness tool knowledge-map check
+```
+
+| 业务入口 | 调用链中的关键位置 | 共用定义 |
+|---|---|---|
+| 使用优惠券 | Eligible 过滤订单行 | [门槛资格](domains/promotion/base/threshold.md) |
+| 发赠品 | ApplyGift 调用 giftQualifies | [门槛资格](domains/promotion/base/threshold.md) |
+| 加价购 | ApplyAddOn 把资格函数传给 Subtotal | [门槛资格](domains/promotion/base/threshold.md) |
+
+[entries.json](entries.json) 的 source 是仓根相对目录。entries 从业务动作映射到入口，rules 从审核过的规则名映射到代表实现。两者使用 `文件#函数`，方法加 `@接收类型`。每份正式 Base 至少一条 code 证据指向实际 Go 函数体。类型和配置写在正文，测试写 test，调用别的规则用 knowledge_refs。新增规则先登记到分母，再检查覆盖缺口。
+
+输出 Entries 表示可达候选，Blocks 提供文件内起止行、分支行、实现摘要和调用候选，Owners 反查正式定义。AST 分析只覆盖扫描目录里的同包语法关系，包含函数值传递。未按构建标签筛选，方法同名可能多命中，跨包、动态分派和运行配置需回源核实。仅函数变更时比较前后 AST 函数体摘要。声明、常量或路径变化时按文件保守筛选。
+
+## 2. 唯一性与覆盖
+
+- Covered / Total 统计规则清单中从入口可达且有 Base 的比例。Missing 是待补或入口不可达的规则。Unmapped 是可达但没有直接定义的辅助函数，逐个判断是否值得建条目。清单外规则不计入分母，覆盖不证明业务语义准确。
+- 同一函数体映射多篇 Base 时，Review 按函数和各文档内容生成指纹。即使两篇描述不同分支也触发复核。未处理的重叠、缺失实现或规则缺口返回 1，输入错误返回 2。
+- 先按 [治理规范](SOURCE_GUIDE.md) 进行 LLM 审核。确认独立后，由负责人在 MR 审核清单 reviews 中的记录，键为指纹，值为 `independent: 审核人、依据和分支差异`。修改实现或任一文档后需重审。程序只核对指纹和记录，身份与批准由仓库保护策略保证。不得用例外消除重复定义。
+
+## 3. 增量更新
+
+```bash
+export HARNESS_CMD_GIT=git
+base=$(git merge-base origin/main HEAD)
+harness tool knowledge-map changes "$base"
+harness check knowledge-impact-check . "$base"
+```
+
+代码合入后用合入前的主干提交替换 base。Changes 覆盖受版本控制的源码，新增文件需先暂存。Files 保留删除路径，EntryPoints 指向受影响入口，Recheck 列出待校准定义及其消费者。失效的旧证据直接报错。若已同时删除知识声明，另查基线版本的依赖。CI 生成更新清单，写入者按清单复核，不能用清单作为已更新证明。
+
+在 GitLab 受保护的默认分支上，可设置 KNOWLEDGE_PROPOSE=true 并在受信任的运行器提供下述适配器。推送后生成一天有效的提案产物，不自动合入。
+
+受信任的工作区可配置两个独立的可执行适配器，使用 `harness tool knowledge-map propose "$base"` 生成知识 MR 草案。不要把有写权限的令牌交给模型或在不可信 PR 上启用。适配器在仓根启动，从 stdin 读取 JSON，按只读权限部署。
+
+| 命令环境变量 | 输入 | 输出 |
+|---|---|---|
+| HARNESS_CMD_KNOWLEDGE_DRAFT | base、impact | 标准输出仅返回知识变更草稿，建议 unified diff |
+| HARNESS_CMD_KNOWLEDGE_REVIEW | 同上加 draft | JSON，decision 为 approve、reject 或 uncertain，reason 必填 |
+
+拒绝或不确定时保留阻断。通过后仍需审核草稿、应用到独立分支、重跑检查并按授权提交 MR。工具不执行模型输出，不直接修改主干。
+
+## 4. 反馈与真实回归
+
+咨询结束后只记录已确认的命中、解决和纠错布尔值。由宿主将事件追加到仓外文件。不要提交对话、订单号或个人信息。
+
+```bash
+echo '{"entry":"coupon.use","hit":true,"solved":true,"corrected":false}' | harness tool knowledge-map feedback >> "$HOME/knowledge-events.jsonl"
+harness tool knowledge-map summarize < "$HOME/knowledge-events.jsonl"
+harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
+```
+
+按入口对照 Total、Hits、Solved、Misses、Corrections。纠错优先回源，持续未命中补问法或登记候选规则。规则不得靠咨询频率直接升为正式结论。
+
+真实评测需配置 HARNESS_CMD_KNOWLEDGE_AGENT 为团队的可执行适配器。每题一次调用，stdin 只有 case_id、agent_id、question，stdout 返回同一组 ID、字符串 answer 和实际 tool_calls 数组。使用隔离的只读环境，禁止向待测系统暴露黄金答案。无适配器或返回缺字段会失败，绝不回退到合成快照。离线回放仍使用 [agent-eval](../eval/README.md) 的 --input。不要将线上回答写进 CI 日志。
+
+设计依据见 [ADR 001](../docs/decisions/001-entry-knowledge.md)。
+
+## 5. GitHub 主干推送
+
+[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR，工作流不会自动合入正式知识。
+
+在 Actions 的 Knowledge impact on main 查看摘要。下载保留 14 天的 knowledge-impact 产物，按 event.txt 核对提交范围，再读 knowledge-update.json 的 Recheck 和下游清单。覆盖、引用、锚点或断链检查失败会标红，已生成的报告仍尝试上传。首次创建主干或旧提交不可达时全量分析当前文件，历史删除需人工复核。推送后检查无法阻止已经完成的合并。
+
+### 可选开启知识草稿 PR
+
+在仓库 Settings → Secrets and variables → Actions 配置以下项目。启用前确认允许向该服务发送变更的 Go 源码差异、受影响的 Base 全文、业务入口和下游路径。仅使用团队认可的服务。
+
+| 类型 | 名称 | 用途 |
+| --- | --- | --- |
+| Variable | KNOWLEDGE_MODEL_URL | 支持 Chat Completions 的完整 HTTPS 地址 |
+| Variable | KNOWLEDGE_DRAFT_MODEL | 起草模型名 |
+| Variable | KNOWLEDGE_REVIEW_MODEL | 独立复核调用的模型名，建议与起草模型不同 |
+| Secret | KNOWLEDGE_MODEL_TOKEN | 两次调用共用的服务令牌 |
+| Variable | KNOWLEDGE_PROPOSE | 完成配置后设为 true，删除或关闭即恢复仅报告模式 |
+
+在 Settings → Actions → General 允许 GitHub Actions 创建 PR。起草任务只有仓库读权限。复核通过后，独立发布任务重新计算影响范围，只允许替换现有正式 Base 正文，保留证据和元数据。通过检查后创建 knowledge/auto-加提交 SHA 的草稿分支，等待人工核对代码证据和 FAQ、Skill、场景工具的联动。
+
+全量分析、未映射变更、需要新增或删除规则、复核不确定以及发布前主干已变化时，由领域负责人按报告复查。无更新时不创建 PR。同一提交重跑复用已有 PR，不覆盖分支。不同推送可能影响同一知识点，审核时需对照最新主干和已有提案。仅修改知识文档不会再次调用模型。
+
+本地模拟模型与发布接口可运行 `python3 -B -m unittest discover -s ci/github-actions`。
