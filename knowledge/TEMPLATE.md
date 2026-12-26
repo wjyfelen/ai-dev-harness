@@ -5,7 +5,7 @@ status: TEMPLATE
 confidence: high
 source_env: [code, test]
 evidence:
-  - code: "<仓内路径>#<函数名> 这条证据证明了正文哪条结论"
+  - code: "<仓内路径>#<函数名，方法追加 @接收类型> 这条证据证明了正文哪条结论"
   - test: "<仓内测试路径>#<测试函数名> 哪个用例覆盖了这条规则"
   - human: "<谁> <日期> 确认了正文某条断言"
 owner: <负责人>

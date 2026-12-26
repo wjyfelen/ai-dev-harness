@@ -1,5 +1,7 @@
 # ai-dev-harness
 
+Start with [knowledge-init](skills/knowledge-init/SKILL.md) and [map business entries to Go implementations](knowledge/INITIALIZE.md).
+
 **English** | [简体中文](README.zh-CN.md)
 
 A development workflow for Claude Code: **always-on rules + process criteria + skills + hooks + CI gates**.
@@ -68,7 +70,7 @@ What this repo contains today:
 | Layer | Contents here | Status |
 |---|---|---|
 | Criteria | always-on rules, the fourteen-gate flow, writing / coding / security / performance standards, the design template, the failure-mode ledger | ✅ [`rules/`](rules/always-on.md) · [`docs/`](#documentation-index) · [`skills/`](skills/README.md) |
-| Static facts | a public marketing knowledge base as the example (coupons, Gift (free gift), Add-on (add-on purchase), Bundle / Combo (bundle pricing), plus cross-promotion stacking, allocation and stock), anchored to the reference implementation [`examples/promo-engine`](examples/promo-engine/); anchor re-verification gate `knowledge-anchor-check`, structure gate `frontmatter-schema-check`, gate-⑤ backfill hook `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md) (entry point [ROUTING.md](knowledge/ROUTING.md)); 🚧 the pipeline that drafts updates after merges is to come |
+| Static facts | a public marketing knowledge base as the example (coupons, Gift (free gift), Add-on (add-on purchase), Bundle / Combo (bundle pricing), plus cross-promotion stacking, allocation and stock), anchored to the reference implementation [`examples/promo-engine`](examples/promo-engine/); anchor re-verification gate `knowledge-anchor-check`, structure gate `frontmatter-schema-check`, gate-⑤ backfill hook `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md) (entry point [ROUTING.md](knowledge/ROUTING.md)); CI reports coverage and change impact. Drafting and independent review require configured adapters. |
 | Checkpoints + scenario tools | hooks, CI gates guarding the rules themselves, metrics and review-accuracy tools | ✅ [`internal/hooks/`](internal/hooks/) · [`internal/checks/`](internal/checks/) · [`internal/tools/`](internal/tools/) · [`ci/`](ci/) |
 | Runtime facts | the atomic-tool contract (`--describe` self-description, one output envelope, error classes with next actions, safety checks before anything else) and two examples: read-only SQL `db-query`, Feishu group messages `lark-messages` | ✅ contract and examples in [`examples/facts/`](examples/facts/README.md); real tools are provided by the user for their own platform |
 | Evaluation | the judging engine `harness tool agent-eval` (nine deterministic assertion types, baseline comparison, regression gate, no false greens); seven golden questions for the marketing knowledge assistant with example snapshots and a baseline; how to build an eval set | ✅ [`eval/`](eval/README.md), regression gate wired into CI (it judges synthetic example snapshots, so it only demonstrates the mechanism; it does not measure a live agent); 🚧 LLM judge and automatic feedback from production reviews to come |

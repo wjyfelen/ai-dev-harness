@@ -190,7 +190,7 @@ func run(e *registry.Env) int {
 		return 2
 	}
 	var changed map[string]bool
-	if len(e.Args) == 2 && e.Args[1] != "" && strings.Trim(e.Args[1], "0") != "" {
+	if len(e.Args) == 2 && strings.Trim(e.Args[1], "0") != "" {
 		if !regexp.MustCompile(`^[0-9a-fA-F]{7,64}$`).MatchString(e.Args[1]) {
 			fmt.Fprintln(e.Stderr, "invalid BASE_SHA")
 			return 2
@@ -214,4 +214,19 @@ func run(e *registry.Env) int {
 		return 1
 	}
 	return 0
+}
+
+// Consumers returns declared downstream users of each Base, including indirect consumers.
+func Consumers(root string) (map[string][]string, error) {
+	docs, err := load(root)
+	if err != nil {
+		return nil, err
+	}
+	rev, _ := dependencies(docs)
+	out := map[string][]string{}
+	for p := range rev {
+		out[p] = affected(rev, p)
+		sort.Strings(out[p])
+	}
+	return out, nil
 }

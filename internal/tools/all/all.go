@@ -6,6 +6,7 @@ import (
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/agent_eval"             // agent-eval
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/devflow_metrics"        // devflow-metrics
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/hook_feedback"          // hook-feedback
+	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/knowledge_map"          // knowledge-map
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/knowledge_mrs"          // knowledge-mrs
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/review_accuracy_stats"  // review-accuracy-stats
 	_ "github.com/wjyfelen/ai-dev-harness/internal/tools/review_accuracy_weekly" // review-accuracy-weekly

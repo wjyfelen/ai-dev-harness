@@ -1,0 +1,37 @@
+{
+  "source": "examples/promo-engine",
+  "entries": {
+    "coupon.use": "examples/promo-engine/eligibility.go#Eligible",
+    "coupon.stack": "examples/promo-engine/stack.go#StackCoupons",
+    "coupon.lock": "examples/promo-engine/coupon.go#Lock",
+    "coupon.transition": "examples/promo-engine/coupon.go#Transition",
+    "coupon.template": "examples/promo-engine/template.go#TransitionTemplate",
+    "coupon.edit": "examples/promo-engine/template.go#Editable",
+    "coupon.issue": "examples/promo-engine/template.go#Issue",
+    "gift.apply": "examples/promo-engine/gift.go#ApplyGift",
+    "addon.apply": "examples/promo-engine/addon.go#ApplyAddOn",
+    "combo.expand": "examples/promo-engine/combo.go#ExpandCombo",
+    "order.refund": "examples/promo-engine/allocate.go#RefundAmount",
+    "stock.reserve": "examples/promo-engine/stock.go#Reserve@Stock",
+    "stock.release": "examples/promo-engine/stock.go#Release@Stock"
+  },
+  "rules": {
+    "coupon.use": "examples/promo-engine/eligibility.go#Eligible",
+    "coupon.stack": "examples/promo-engine/stack.go#StackCoupons",
+    "coupon.lock": "examples/promo-engine/coupon.go#Lock",
+    "coupon.transition": "examples/promo-engine/coupon.go#Transition",
+    "coupon.template": "examples/promo-engine/template.go#TransitionTemplate",
+    "coupon.edit": "examples/promo-engine/template.go#Editable",
+    "coupon.issue": "examples/promo-engine/template.go#Issue",
+    "gift.apply": "examples/promo-engine/gift.go#ApplyGift",
+    "addon.apply": "examples/promo-engine/addon.go#ApplyAddOn",
+    "combo.expand": "examples/promo-engine/combo.go#ExpandCombo",
+    "order.refund": "examples/promo-engine/allocate.go#RefundAmount",
+    "stock.reserve": "examples/promo-engine/stock.go#Reserve@Stock",
+    "stock.release": "examples/promo-engine/stock.go#Release@Stock",
+    "promotion.threshold": "examples/promo-engine/order.go#CountsForThreshold",
+    "promotion.allocate": "examples/promo-engine/allocate.go#Allocate",
+    "coupon.discount": "examples/promo-engine/calc.go#CouponDiscount"
+  },
+  "reviews": {}
+}

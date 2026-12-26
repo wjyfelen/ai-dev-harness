@@ -56,6 +56,15 @@ jobs:
       - name: frontmatter-schema-check
         if: ${{ !cancelled() }}
         run: go run ./cmd/harness check frontmatter-schema-check .
+      - name: Knowledge entry coverage and update plan
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "${BASE_SHA//0/}" ]]; then
+            go run ./cmd/harness tool knowledge-map changes "$BASE_SHA"
+          fi
+          go run ./cmd/harness tool knowledge-map check
       - name: knowledge-impact-check
         if: ${{ !cancelled() }}
         env:

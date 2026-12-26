@@ -32,6 +32,8 @@
 | 套餐、组合、捆绑价 | combo | [domains/combo/README.md](domains/combo/README.md) |
 | 多个优惠一起用、叠加、互斥、分摊、部分退款、库存、预算、超发 | promotion（跨玩法共用） | [domains/promotion/README.md](domains/promotion/README.md) |
 
+共用规则入口：[订单行门槛资格](domains/promotion/base/threshold.md) · [优惠券使用资格](domains/coupon/base/eligibility.md)
+
 ## 三、常见问题 → 条目
 
 | 问题 | 条目 |

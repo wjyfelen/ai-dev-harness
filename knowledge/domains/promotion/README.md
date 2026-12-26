@@ -4,6 +4,7 @@
 
 | 想知道 | 读 |
 |---|---|
+| 哪些订单行能凑门槛 | [base/threshold.md](base/threshold.md) |
 | 多个优惠先算哪个、能不能叠加 | [base/stacking.md](base/stacking.md) |
 | 订单级优惠怎么分到每一行、部分退款退多少 | [base/allocation-refund.md](base/allocation-refund.md) |
 | 券、赠品、预算会不会超发 | [base/stock-budget.md](base/stock-budget.md) |

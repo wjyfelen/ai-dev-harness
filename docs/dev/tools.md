@@ -13,6 +13,7 @@
 | 工具 | 干什么 | 只读 |
 |---|---|---|
 | `harness install` | 装机：常驻规则指针进 `~/.claude/CLAUDE.md`、按注册表把钩子写进 `settings.json`、软链 skills；幂等。**默认只预演，加 `--apply` 才写**；`--check` 只体检；`settings.json` 解析失败则中止不写 | 否（`--apply` 时写 Claude 配置目录，写前备份） |
+| `knowledge-map` | [业务入口与知识映射](../../knowledge/INITIALIZE.md)、覆盖率、更新提案及反馈 | 默认只读，propose 调用配置的适配器 |
 | `knowledge-mrs` | 查询知识仓 Open MR，含 Draft，可按主题过滤 | 是 |
 | `hook-feedback` | 给钩子判定打回执（拦对 / 误报），补上误报率这一格 | 否（追加一行回执） |
 | `devflow-metrics` | 体系健康度：钩子拦截、规则总量、失败形状库载体分布、review 标记；测不了的显式列出 | 否（配了 stateDir 写报告；配了落地命令交出一行 JSON） |
@@ -21,7 +22,7 @@
 | `review-standards-route` | ② 关 review 前按 diff 算出必读规范清单，输出可直接贴进 reviewer prompt | 是 |
 | `review-extract` | review 准确率 ①：从本机会话记录列出全部 Agent 调用、报告与后续对话窗口 | 是 |
 | `review-code-diff` | review 准确率 ②：review 当时版本 vs 最终版本，锚点处改没改 | 是 |
-| `agent-eval` | 黄金集离线判定：读回答快照、跑确定性断言、与基线比较，有退化即判红；空套件、空转断言、快照缺字段、基线不可比一律退出码 2。建立思路见 [eval/README.md](../../eval/README.md) | 是（`--baseline-out` 时写基线文件） |
+| `agent-eval` | 黄金集判定（--live 可调用适配器）：读回答快照、跑确定性断言、与基线比较，有退化即判红；空套件、空转断言、快照缺字段、基线不可比一律退出码 2。建立思路见 [eval/README.md](../../eval/README.md) | 是（`--baseline-out` 时写基线文件） |
 | `review-accuracy-stats` | review 准确率 ③：按固定口径算准确率与分维度统计 | 是 |
 | `review-accuracy-weekly` | review 准确率周编排：提取 → 打标签 → 比对 → 统计 → 起草 → 复核 → MR → 流水线 → 通知；从不合并。🔴 **会把本机会话记录的提取物交给配置的 agent CLI**（及其背后的模型服务），`--dry-run` / `--calibrate` 也会；agent 子进程不继承 token 类环境变量，MR 由本工具自己开 | 否（开 MR、发通知） |
 

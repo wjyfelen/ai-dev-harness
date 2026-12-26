@@ -1,10 +1,13 @@
 ---
 type: base
+knowledge_refs:
+  - knowledge/domains/promotion/base/threshold.md
 domain: gift
 status: OFFICIAL
 confidence: high
 source_env: [code, test]
 evidence:
+  - code: "examples/promo-engine/gift.go#giftQualifies 赠品触发条件"
   - code: "examples/promo-engine/gift.go#ApplyGift 达到条件且能扣到库存才加赠品行"
   - test: "examples/promo-engine/promo_test.go#TestGift 满额送、买指定商品送、每单一份、送完不送"
 owner: maintainers
@@ -27,7 +30,7 @@ anchors: ["FUNC:ApplyGift"]
 
 - 触发条件二选一：设置了指定商品时，购物车里有该商品即满足；否则可计门槛的金额达到门槛即满足
 - **每单只送一份**，超过门槛多少倍都一样
-- 赠品以 0 元加入订单，标记为赠品行；它**不计入任何门槛**，也不参与券的抵扣
+- 赠品以 0 元加入订单，标记为赠品行；参与范围见[订单行门槛资格](../../promotion/base/threshold.md)
 - 同一订单重复计算不会重复扣赠品库存（按「订单号/活动号」幂等）
 
 ## 证据

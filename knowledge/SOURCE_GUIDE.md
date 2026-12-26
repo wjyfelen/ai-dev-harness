@@ -98,11 +98,11 @@ harness tool knowledge-mrs
 
 ## 4. 示例：优惠券不可用
 
-[订单行判定代码](../examples/promo-engine/order.go)中的 `CountsForThreshold` 是门槛资格的证据。当前[优惠券 FAQ](domains/coupon/faq/coupon-unavailable.md)和[叠加规则](domains/promotion/base/stacking.md)都提到了这条判定。以下是建议的拆分方式，示例路径尚未创建。
+[订单行判定代码](../examples/promo-engine/order.go)中的 `CountsForThreshold` 是门槛资格的证据。当前[优惠券 FAQ](domains/coupon/faq/coupon-unavailable.md)和[叠加规则](domains/promotion/base/stacking.md)都提到了这条判定。两处均引用[订单行门槛资格](domains/promotion/base/threshold.md)。
 
 | 位置 | 应维护的内容 |
 |---|---|
-| `promotion/base/threshold-eligibility.md` | 唯一维护各类订单行的门槛资格、例外、代码与测试依据 |
+| `promotion/base/threshold.md` | 唯一维护各类订单行的门槛资格、例外、代码与测试依据 |
 | 优惠券不可用 FAQ | 用户问法、排查顺序、需要查询的数据，以及指向门槛资格的链接 |
 | 赠品、加价购、套餐和叠加文档 | 各自如何产生订单行，门槛资格链接到共用规则 |
 
@@ -121,10 +121,4 @@ harness tool knowledge-mrs
 
 ## 6. Harness 支持范围
 
-现有 `knowledge-anchor-check` 检查文件与符号是否存在，`knowledge-mrs` 查询 GitLab 待定提案。当前由写入者和评审者按本规范执行代码块比对、语义审核和人工升级。CI 通过不代表语义唯一。
-
-后续自动化按以下顺序实施：
-
-1. 扩展证据检查，区分 Base 与引用，拒绝缺少实现代码的正式 Base。先清点存量定义，避免迁移时把共享引用判成重复。
-2. 用 Go AST 定位代码块，输出重叠候选和未解析项。将评审结论绑定到知识变更及业务证据版本，缺失、过期或未裁决时拦截自动合入。
-3. 已接入[显式依赖检查](README.md)。后续接入业务代码 MR 变更检测，并补充未声明的语义依赖识别。用同块重复、同函数独立分支、跨仓重复实现、迁移、删除及并发新增覆盖回归测试。
+按[初始化与验收](INITIALIZE.md)运行入口扫描、函数体重叠检查、覆盖统计、变更分析和评测。静态检查以 Go 函数体为粒度，分支交给评审者核实。不同实现间的语义查重与归属仍由 Agent 和人判断。现有 [knowledge_refs](README.md) 用于跟踪显式引用。

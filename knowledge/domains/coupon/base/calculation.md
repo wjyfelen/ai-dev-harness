@@ -1,5 +1,7 @@
 ---
 type: base
+knowledge_refs:
+  - knowledge/domains/promotion/base/threshold.md
 domain: coupon
 status: OFFICIAL
 confidence: high
@@ -33,7 +35,7 @@ anchors: ["FUNC:CouponDiscount"]
 | 满减券 | 可计门槛的金额达到门槛时为面额，否则为 0 |
 | 折扣券 | 基数 × 折扣率，向下取整；有封顶时不超过封顶值 |
 
-任何券的优惠都**不超过计算基数**，应付金额不会变成负数。计算基数是适用范围内、买家加购商品的金额；多张券叠加时，后一张的基数是前面的券分摊之后剩下的金额，见 [叠加规则](../../promotion/base/stacking.md)。
+任何券的优惠都**不超过计算基数**，应付金额不会变成负数。计算基数按适用范围和[门槛资格](../../promotion/base/threshold.md)确定；多张券叠加时，后一张的基数是前面的券分摊之后剩下的金额，见 [叠加规则](../../promotion/base/stacking.md)。
 
 ## 证据
 

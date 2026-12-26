@@ -590,6 +590,8 @@ GitLab 配好 knowledgeRepo、commands.git、gitlab.url 和 GITLAB_TOKEN 后，�
 
 ### 变更影响
 
+接入 Go 入口清单后先运行 `harness tool knowledge-map changes <基线提交SHA>`，按[增量更新](../../knowledge/INITIALIZE.md)校准 Base 和消费者，处理未决重叠，复核规则覆盖和咨询纠错。
+
 运行 `harness check knowledge-impact-check . <基线提交SHA>`。逐项核对 REVIEW 列出的 FAQ、Skill、场景工具和下游 Base，在 MR 写明受影响步骤、调整结果或无需调整的依据。删除或迁移前先查原有依赖；不得只删声明来消除 INVALID。按[依赖声明约定](../../knowledge/README.md)更新引用与行为，同步验证。
 
 ### 合入检查

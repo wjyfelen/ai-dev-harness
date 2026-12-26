@@ -1,5 +1,7 @@
 # ai-dev-harness
 
+从 [knowledge-init](skills/knowledge-init/SKILL.md) 开始，按[业务入口建立 Go 代码与知识的双向映射](knowledge/INITIALIZE.md)。
+
 [English](README.md) | **简体中文**
 
 给 Claude Code 用的研发 workflow：**常驻规则 + 流程判据 + skills + hooks + CI 门**。
@@ -66,7 +68,7 @@ flowchart TB
 | 层 | 本仓里有什么 | 状态 |
 |---|---|---|
 | 判据 | 常驻规则、十四关流程、写作 / 代码 / 安全 / 性能规范、技术方案模版、失效模式台账 | ✅ [`rules/`](rules/always-on.md) · [`docs/`](#文档索引) · [`skills/`](skills/README.md) |
-| 静态事实 | 公共营销知识库示例（优惠券、赠品 Gift、加价购 Add-on、套餐 Bundle / Combo，及跨玩法的叠加、分摊、库存），锚定到参考实现 [`examples/promo-engine`](examples/promo-engine/)；锚点重验门 `knowledge-anchor-check`、结构门 `frontmatter-schema-check`、⑤ 关回补提醒钩子 `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md)（入口 [ROUTING.md](knowledge/ROUTING.md)）；🚧 代码合入后自动起草更新的流水线待补 |
+| 静态事实 | 公共营销知识库示例（优惠券、赠品 Gift、加价购 Add-on、套餐 Bundle / Combo，及跨玩法的叠加、分摊、库存），锚定到参考实现 [`examples/promo-engine`](examples/promo-engine/)；锚点重验门 `knowledge-anchor-check`、结构门 `frontmatter-schema-check`、⑤ 关回补提醒钩子 `knowledge-backfill-nudge` | ✅ [`knowledge/`](knowledge/README.md)（入口 [ROUTING.md](knowledge/ROUTING.md)）；入口覆盖与变更清单已接入 CI；起草和独立复核需配置适配器 |
 | 检查点 + 场景工具 | 钩子、守规范自身的 CI 门、度量与 review 准确率工具 | ✅ [`internal/hooks/`](internal/hooks/) · [`internal/checks/`](internal/checks/) · [`internal/tools/`](internal/tools/) · [`ci/`](ci/) |
 | 动态事实 | 原子工具接入约定（`--describe` 自描述、统一输出信封、错误分类带下一步、安全检查先于一切）与两个示例：只读查库 `db-query`、读飞书群消息 `lark-messages` | ✅ 约定与示例 [`examples/facts/`](examples/facts/README.md)；真实工具由使用者按自己的平台提供 |
 | 评测 | 判定引擎 `harness tool agent-eval`（9 种确定性断言、基线比较、回归门、不许假绿）；营销知识库助手的 7 道黄金题、示例快照与基线；评测集建立思路 | ✅ [`eval/`](eval/README.md)，回归门已挂进 CI（判的是合成的示例快照，只演示机制，不代表测了真实 agent）；🚧 LLM 判官、线上复盘自动回流待补 |
