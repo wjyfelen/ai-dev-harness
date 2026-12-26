@@ -62,3 +62,9 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 真实评测需配置 HARNESS_CMD_KNOWLEDGE_AGENT 为团队的可执行适配器。每题一次调用，stdin 只有 case_id、agent_id、question，stdout 返回同一组 ID、字符串 answer 和实际 tool_calls 数组。使用隔离的只读环境，禁止向待测系统暴露黄金答案。无适配器或返回缺字段会失败，绝不回退到合成快照。离线回放仍使用 [agent-eval](../eval/README.md) 的 --input。不要将线上回答写进 CI 日志。
 
 设计依据见 [ADR 001](../docs/decisions/001-entry-knowledge.md)。
+
+## 5. GitHub 主干推送
+
+[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。只读仓库，不调用模型、不创建 PR、不修改正式知识。
+
+在 Actions 的 Knowledge impact on main 查看摘要。下载保留 14 天的 knowledge-impact 产物，按 event.txt 核对提交范围，再读 knowledge-update.json 的 Recheck 和下游清单。覆盖、引用、锚点或断链检查失败会标红，已生成的报告仍尝试上传。首次创建主干或旧提交不可达时全量分析当前文件，历史删除需人工复核。推送后检查无法阻止已经完成的合并。
