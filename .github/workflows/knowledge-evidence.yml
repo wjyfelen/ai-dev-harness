@@ -12,6 +12,8 @@ on:
       - '.github/workflows/knowledge-evidence.yml'
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 jobs:
   evidence:
     runs-on: ubuntu-latest
@@ -25,8 +27,19 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Detect removals before other validation
-        if: github.event_name != 'push'
+      - name: Verify the read-only intent query on this PR without approving it
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          PYTHONPATH=ci/github-actions python3 -B - <<'PY'
+          import os
+          from knowledge_source import fetch_pr
+          fetch_pr(os.environ["GITHUB_REPOSITORY"], int(os.environ["PR_NUMBER"]))
+          PY
+      - name: Detect removals
+        if: always() && github.event_name != 'push'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           BOT_PROPOSAL: ${{ startsWith(github.event.pull_request.head.ref, 'knowledge/auto-') }}

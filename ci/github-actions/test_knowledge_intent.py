@@ -111,6 +111,12 @@ class ActualGoMatrix(unittest.TestCase):
             verified = intent.inspect(self.before, after)
             intent.require_confirmed(verified, self.before, after)
             self.assertFalse(verified["manual"])
+        github = dict(approval, source="github", pr=9, head="c"*40, review=123,
+                      reason="campaign", approved_at="2026-01-02T00:00:00+00:00")
+        with patch.dict(os.environ, REVIEWED_INTENT=json.dumps(github)):
+            verified = intent.inspect(self.before, after)
+            intent.require_confirmed(verified, self.before, after)
+            self.assertEqual(verified["acceptance"]["pr"], 9)
         self.assertEqual(matrix.git("status", "--porcelain"), b"")
 
     def test_evaluation_only(self):

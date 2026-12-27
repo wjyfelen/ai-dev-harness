@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-035",
+  "agent_id": "knowledge-maintainer",
+  "answer": "核对完整测试集合，记录证据缺口，禁止自动提案。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

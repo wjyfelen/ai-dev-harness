@@ -13,3 +13,5 @@
 - [ ] 列出测试、待验证项及知识依赖。说明基线调整的依据，保留未消除的风险。
 
 - [ ] 按 downstream.json 逐项列出受影响的 FAQ、Skill、场景工具与派生 Base，注明修改和回归结果，或无需修改的依据。
+
+涉及业务变化时，按 [ADR 008](../docs/decisions/008-reviewed-intent.md) 在正文加入唯一的 knowledge-intent 块，列出 reason、criteria、tests 和 issue。关联工单请注明 Closes 与工单编号，无工单填 null。编辑后重新申请审核。

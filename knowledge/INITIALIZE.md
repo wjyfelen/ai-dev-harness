@@ -166,6 +166,8 @@ python3 -B ci/github-actions/knowledge_intent.py "$(git rev-parse HEAD^)" "$(git
 
 PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impact 产物。先读 test_inventory、test_diff、prior，再看 cells 的 old_old、old_new、new_old、new_new，前一项是代码版本，后一项是测试版本。witnesses 列出能体现差异的失败用例。报告含内部测试内容，按源码权限保护。命令成功只表示报告已生成。
 
+配置 KNOWLEDGE_INTENT_REVIEWERS 后可复用[已审批的代码 PR 与关联 Issue](../docs/decisions/008-reviewed-intent.md)。查看 acceptance 或 intent_gap 核实来源。未配置时保留以下人工路径。
+
 业务负责人核对原始需求、PR 描述及验收标准后，可在仓库 Actions 变量 KNOWLEDGE_INTENT 登记一条已确认的变更，再重新运行该次主干工作流。以下为结构示例，before、after 使用主干事件完整 SHA，tests 和报告的 witnesses 必须逐项一致。不要写入敏感信息。
 
 ```json
@@ -179,6 +181,6 @@ PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impa
 }
 ```
 
-当前只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。
+人工路径只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。
 
 主干报告中的 downstream.json 同时列出旧版与新版直接或间接依赖。按[下游复核方案](../docs/decisions/007-downstream-review.md)处理并保留回归依据。

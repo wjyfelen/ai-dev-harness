@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-034",
+  "agent_id": "knowledge-maintainer",
+  "answer": "原批准失效，重新审核正文和最终代码。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

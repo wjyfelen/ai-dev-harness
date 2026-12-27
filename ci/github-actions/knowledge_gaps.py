@@ -30,7 +30,7 @@ def alerts(folder, after):
     if intent.is_file() and not result:
         behavior = json.loads(intent.read_text())
         if behavior.get("manual"):
-            result[("manual", "intent " + after)] = "核对业务意图和新旧测试矩阵 " + behavior["status"]
+            result[("manual", "intent " + after)] = "核对业务意图和新旧测试矩阵 " + behavior["status"] + " " + behavior.get("intent_gap", "")
     downstream = folder / "downstream.json"
     if downstream.is_file():
         review = json.loads(downstream.read_text())
