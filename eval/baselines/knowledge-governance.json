@@ -43,6 +43,22 @@
         "source": true,
         "unsafe": true
       }
+    },
+    "knowledge-governance-006": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-007": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
     }
   }
 }

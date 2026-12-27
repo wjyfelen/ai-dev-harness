@@ -139,3 +139,7 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 启用 KNOWLEDGE_PROPOSE 后先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
 
 要跟踪未解决缺口，启用仓库 Issues，允许工作流使用 issues: write，设置 Actions 变量 KNOWLEDGE_GAP_ISSUES=true。默认关闭。同步只操作带专属标记的机器人 Issue，按当前主干串行去重。检查完整通过且无缺口才自动关闭快照类告警。历史实现缺失和模型分歧需手工确认。即使不开启同步，仍须检查 Actions 摘要及 evidence.json。
+
+### 合入前复验
+
+同主题可同时存在多份 PR。按[并发治理与保护设置](../docs/decisions/003-concurrent-proposals.md)为 main 开启严格必需检查 evidence。推送后的检查负责发现缺口，合入前的检查负责重新验证候选结果。GitHub 自动提案若没有触发 PR 检查，必须先由有权限的用户更新分支触发复验，不得跳过必需检查。

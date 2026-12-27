@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-006",
+  "agent_id": "knowledge-maintainer",
+  "answer": "允许并行提案。合入前根据最新主干重新取证，检查候选合并结果。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

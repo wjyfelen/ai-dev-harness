@@ -40,7 +40,7 @@ type row struct {
 }
 
 func matches(r row, key string) bool {
-	if key == "" || r.Branch == "kb/faq/"+key {
+	if key == "" || r.Branch == "kb/faq/"+key || strings.HasPrefix(r.Branch, "kb/faq/"+key+"/") {
 		return true
 	}
 	for _, line := range strings.Split(r.Description, "\n") {
