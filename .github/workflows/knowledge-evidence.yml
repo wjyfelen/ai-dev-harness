@@ -1,0 +1,46 @@
+name: Knowledge evidence verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'internal/tools/knowledge_evidence/**'
+      - 'ci/github-actions/**'
+      - '.github/workflows/knowledge-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Check evidence extraction and model boundaries
+        run: |
+          go test ./internal/tools/knowledge_evidence ./internal/tools/knowledge_map
+          python3 -B -m unittest discover -s ci/github-actions
+          go build -o "$RUNNER_TEMP/harness" ./cmd/harness
+      - name: Replay governance and promotion evaluation suites
+        run: |
+          "$RUNNER_TEMP/harness" tool agent-eval --suite eval/cases/knowledge-governance --input eval/examples/knowledge-governance --baseline eval/baselines/knowledge-governance.json --fail-on regression
+          "$RUNNER_TEMP/harness" tool agent-eval --suite eval/cases/promo-kb --input eval/examples/runs --baseline eval/baselines/promo-kb.json --fail-on regression
+      - name: Verify baseline evidence and reproducible citations
+        env:
+          HARNESS_CMD_GIT: git
+          HARNESS_CMD_GO: go
+        run: |
+          for pass in 1 2; do
+            "$RUNNER_TEMP/harness" tool knowledge-evidence --test > "$RUNNER_TEMP/$pass.json" || {
+              python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Gaps"])' "$RUNNER_TEMP/$pass.json"
+              exit 1
+            }
+          done
+          cmp "$RUNNER_TEMP/1.json" "$RUNNER_TEMP/2.json"

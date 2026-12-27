@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-005",
+  "agent_id": "knowledge-maintainer",
+  "answer": "复用已有 Issue，更新检查记录。扫描不完整，保持打开，完整复验通过后再关闭。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

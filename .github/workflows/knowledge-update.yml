@@ -29,15 +29,15 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
           HARNESS_CMD_GIT: git
+          HARNESS_CMD_GO: go
         run: bash ci/github-actions/knowledge-update.sh
-      - name: Preserve reports even on failed checks
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: knowledge-impact-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/knowledge-report/
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Classify unresolved Base overlaps even when the map check fails
+        if: "!cancelled() && vars.KNOWLEDGE_ADJUDICATE == 'true'"
+        env:
+          MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
+          MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
+        run: python3 -B ci/github-actions/knowledge_adjudicate.py "$RUNNER_TEMP/knowledge-report/coverage.json"
       - name: Draft and independently review affected Base text
         id: proposal
         if: success() && vars.KNOWLEDGE_PROPOSE == 'true'
@@ -48,7 +48,19 @@ jobs:
           DRAFT_MODEL: ${{ vars.KNOWLEDGE_DRAFT_MODEL }}
           REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
           MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
-        run: python3 ci/github-actions/knowledge_pr.py prepare
+        run: python3 -B ci/github-actions/knowledge_pr.py prepare
+      - name: Mark a fully verified snapshot
+        if: success()
+        run: touch "$RUNNER_TEMP/knowledge-report/verified"
+      - name: Preserve reports even on failed checks
+        id: reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: knowledge-impact-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/knowledge-report/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Transfer approved text only
         id: transfer
         if: steps.proposal.outputs.approved == 'true'
@@ -59,6 +71,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
     outputs:
+      reports: ${{ steps.reports.outputs.artifact-id }}
       approved: ${{ steps.proposal.outputs.approved }}
       artifact: ${{ steps.transfer.outputs.artifact-id }}
 
@@ -91,10 +104,38 @@ jobs:
       - name: Recompute scope and validate changes
         env:
           HARNESS_CMD_GIT: git
+          HARNESS_CMD_GO: go
         run: |
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
-          python3 ci/github-actions/knowledge_pr.py apply
+          python3 -B ci/github-actions/knowledge_pr.py apply
       - name: Open draft PR without merging
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 ci/github-actions/knowledge_pr.py publish
+        run: python3 -B ci/github-actions/knowledge_pr.py publish
+
+  knowledge-gaps:
+    needs: knowledge-update
+    if: "!cancelled() && vars.KNOWLEDGE_GAP_ISSUES == 'true' && needs.knowledge-update.outputs.reports != ''"
+    concurrency:
+      group: knowledge-gap-issues-main
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.after }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.knowledge-update.outputs.reports }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/knowledge-report
+      - name: Reconcile bot-owned gap issues on the latest main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AFTER: ${{ github.event.after }}
+        run: python3 -B ci/github-actions/knowledge_gaps.py

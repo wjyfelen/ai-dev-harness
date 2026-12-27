@@ -166,3 +166,42 @@ func readManifest() (manifest, error) {
 	err = json.Unmarshal(b, &m)
 	return m, err
 }
+
+// Snapshot reuses the checked map and entry roots for evidence generation.
+func Snapshot() (report, map[string]string, error) {
+	m, err := readManifest()
+	if err != nil {
+		return report{}, nil, err
+	}
+	r, err := build(m)
+	return r, m.Entries, err
+}
+
+// Path returns a shortest candidate call chain, not a runtime trace.
+func (r report) Path(root, target string) []string {
+	queue := []string{root}
+	prev := map[string]string{root: ""}
+	for i := 0; i < len(queue); i++ {
+		id := queue[i]
+		if id == target {
+			var chain []string
+			for v := id; v != ""; v = prev[v] {
+				chain = append(chain, v)
+			}
+			for a, b := 0, len(chain)-1; a < b; a, b = a+1, b-1 {
+				chain[a], chain[b] = chain[b], chain[a]
+			}
+			return chain
+		}
+		if r.Blocks[id] == nil {
+			continue
+		}
+		for _, next := range r.Blocks[id].Calls {
+			if _, seen := prev[next]; !seen {
+				prev[next] = id
+				queue = append(queue, next)
+			}
+		}
+	}
+	return nil
+}

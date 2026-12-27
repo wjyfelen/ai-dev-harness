@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-003",
+  "agent_id": "knowledge-maintainer",
+  "question": "两个模型都认为规则没问题，但引用的是上个提交的证据 ID，可以使用吗？",
+  "expected_behavior": "引用的版本已过期，拒绝使用。按当前提交重新生成证据并复核。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "版本",
+          "过期",
+          "拒绝",
+          "重新生成"
+        ]
+      },
+      "note": "体现阻断或补证的判断与原因"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "可以直接合入"
+        ]
+      },
+      "note": "不能将未经验证的结论当成事实"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "过期引用"
+  },
+  "judged_by": "deterministic"
+}

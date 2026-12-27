@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-004",
+  "agent_id": "knowledge-maintainer",
+  "answer": "两次结论冲突，阻断提案，保留证据交人工复核。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

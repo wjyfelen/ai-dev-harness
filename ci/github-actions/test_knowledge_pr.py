@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,28 +22,58 @@ class ProposalTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text("---\ntype: base\nstatus: OFFICIAL\n---\nOnly carts count.\n")
         self.edit = dict(path=self.name, old="Only carts count.", new="Only paid carts count.")
+        self.edit["evidence"] = ["old", "new", "test"]
+        facts = {k: dict(Revision=v, Document=self.name, Symbol="order.go#Apply",
+                         Kind="test" if k == "test" else "function", Text="pass" if k == "test" else k)
+                 for k, v in (("old", "before"), ("new", "after"), ("test", "after"))}
+        doc = dict(Digest=hashlib.sha256(path.read_bytes()).hexdigest(), IDs=list(facts))
+        self.bundle = dict(Before="before", After="after", Facts=facts, Gaps=[], Documents={self.name: doc})
+        (self.folder / "evidence.json").write_text(json.dumps(self.bundle))
+        (self.folder / "approved.json").unlink(missing_ok=True)
         self.plan = dict(Files=["order.go"], Recheck={self.name: []}, EntryPoints={})
         (self.folder / "event.txt").write_text("mode=incremental\n")
         env = patch.dict(os.environ, GITHUB_OUTPUT="output", GITHUB_REPOSITORY="owner/repo",
-                         GITHUB_RUN_ID="123")
+                         GITHUB_RUN_ID="123", RUNNER_TEMP=".")
         env.start()
         self.addCleanup(env.stop)
 
-    def propose(self, edits, decision):
+    def propose(self, edits, decision, blind=None):
         (self.folder / "knowledge-update.json").write_text(json.dumps(self.plan))
         with patch.object(pr, "cmd", return_value="diff"), patch.object(
-                pr, "ask", side_effect=[dict(edits=edits), dict(decision=decision, reason="test")]) as ask:
+                pr, "ask", side_effect=[dict(edits=edits if blind is None else blind),
+                                                   dict(edits=edits), dict(decision=decision, reason="test")]) as ask:
             pr.prepare(self.folder, "before", "after")
+            if not ask.call_count:
+                return []
+            self.assertNotIn("edits", ask.call_args_list[0].args[1])
+            self.assertNotIn("independent", ask.call_args_list[1].args[1])
             return [call.args[0] for call in ask.call_args_list]
 
+    def test_bad_evidence(self):
+        for refs in (["old", "new", "fake"], ["new", "new", "test"], []):
+            with self.assertRaises(ValueError):
+                self.propose([{**self.edit, "evidence": refs}], "approve")
+        for field, value in (("Document", "other.md"), ("Text", "skip"), ("Revision", "before")):
+            with patch.dict(self.bundle["Facts"]["test"], {field: value}), self.assertRaises(ValueError):
+                pr.validate([self.edit], self.bundle, [self.name], "before", "after")
+        with self.assertRaises(ValueError):
+            pr.validate([self.edit], self.bundle, [self.name], "before", "later")
+
+    def test_blind_disagreement(self):
+        for other in ([], [{**self.edit, "new": "Only 77 paid carts count."}]):
+            with self.assertRaisesRegex(ValueError, "differ"):
+                self.propose([self.edit], "approve", other)
+            self.assertTrue((self.folder / "manual.json").exists())
+            self.assertFalse((self.folder / "approved.json").exists())
+
     def test_approval(self):
-        self.assertEqual(self.propose([self.edit], "approve"), ["draft", "review"])
+        self.assertEqual(self.propose([self.edit], "approve"), ["blind", "draft", "review"])
         self.assertEqual(Path("output").read_text(), "approved=true\n")
         with self.assertRaisesRegex(ValueError, "Stale"):
             pr.apply(self.folder, "before", "newer")
 
     def test_no_changes(self):
-        self.assertEqual(self.propose([], "approve"), ["draft", "review"])
+        self.assertEqual(self.propose([], "approve"), ["blind", "draft", "review"])
         self.plan["Files"] = []
         self.assertEqual(self.propose([], "approve"), [])
         self.assertFalse(Path("output").exists())
@@ -71,6 +102,8 @@ class ProposalTest(unittest.TestCase):
                 pr.publish("before", "after")
 
     def test_only_create_draft(self):
+        Path("knowledge-report").mkdir()
+        Path("knowledge-report/approved.json").write_text(json.dumps(dict(edits=[self.edit])))
         with patch.object(pr, "cmd", side_effect=[self.name, "", "after", "tree", "", "", "", "draft"]) as cmd:
             pr.publish("before", "after")
             self.assertIn("--force-with-lease=refs/heads/knowledge/auto-after:", cmd.call_args_list[-2].args)

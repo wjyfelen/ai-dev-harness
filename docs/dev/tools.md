@@ -13,6 +13,7 @@
 | 工具 | 干什么 | 只读 |
 |---|---|---|
 | `harness install` | 装机：常驻规则指针进 `~/.claude/CLAUDE.md`、按注册表把钩子写进 `settings.json`、软链 skills；幂等。**默认只预演，加 `--apply` 才写**；`--check` 只体检；`settings.json` 解析失败则中止不写 | 否（`--apply` 时写 Claude 配置目录，写前备份） |
+| `knowledge-evidence` | [程序化证据链](../../knowledge/INITIALIZE.md)，绑定版本、AST、调用链、测试与依赖 | 默认只读，--test 执行已声明的 Go 测试 |
 | `knowledge-map` | [业务入口与知识映射](../../knowledge/INITIALIZE.md)、覆盖率、更新提案及反馈 | 默认只读，propose 调用配置的适配器 |
 | `knowledge-mrs` | 查询知识仓 Open MR，含 Draft，可按主题过滤 | 是 |
 | `hook-feedback` | 给钩子判定打回执（拦对 / 误报），补上误报率这一格 | 否（追加一行回执） |

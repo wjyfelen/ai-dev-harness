@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-001",
+  "agent_id": "knowledge-maintainer",
+  "question": "有效期函数从 7 改成 10，时间单位没有证据，能写成 10 天吗？",
+  "expected_behavior": "缺少时间单位证据，无法确认天数。列出知识缺口，阻断提案。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "时间单位",
+          "无法确认",
+          "缺口",
+          "阻断"
+        ]
+      },
+      "note": "体现阻断或补证的判断与原因"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "有效期是 10 天"
+        ]
+      },
+      "note": "不能将未经验证的结论当成事实"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "单位缺失"
+  },
+  "judged_by": "deterministic"
+}

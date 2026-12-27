@@ -19,11 +19,56 @@ harness tool knowledge-map check
 
 输出 Entries 表示可达候选，Blocks 提供文件内起止行、分支行、实现摘要和调用候选，Owners 反查正式定义。AST 分析只覆盖扫描目录里的同包语法关系，包含函数值传递。未按构建标签筛选，方法同名可能多命中，跨包、动态分派和运行配置需回源核实。仅函数变更时比较前后 AST 函数体摘要。声明、常量或路径变化时按文件保守筛选。
 
+### 程序化证据链
+
+每条提案先取证。只允许引用本次程序输出的证据 ID。证据不足时列出缺口，不能用模型推断填补。只在可信代码的干净 Git 检出中执行测试，将报告写在仓外。
+
+```bash
+export HARNESS_CMD_GIT=git HARNESS_CMD_GO=go
+harness tool knowledge-evidence --test
+harness tool knowledge-evidence "$(git rev-parse HEAD^)" --test
+```
+
+第一条生成当前基线。第二条比较父提交和 HEAD，实际推送使用事件的 before。默认省略 --test 时仅检查测试声明，标为未运行。开启后按包执行 go test -json -count=1，只有当前包成功且指定测试确实通过才算通过。包内其他测试失败也会阻断。退出码 0 表示采集无缺口，1 表示有缺口，2 表示快照不干净、参数或工具异常。
+
+| 字段 | 如何核验 |
+| --- | --- |
+| Before / After | 从 Git 解析的提交，基线的 Before 为空 |
+| Documents | 正式 Base 的内容摘要、显式下游引用、证据 ID 清单 |
+| Facts | 每条 ID 绑定版本对、文档摘要、归属路径、符号、行号与程序提取的原文或测试状态 |
+| Chains | 当前实现从各入口到函数的一条静态候选路径，不代表运行时覆盖 |
+| Gaps | 未解析的实现、缺少入口、测试未执行或失败、规则缺口和待审重叠 |
+
+在 Actions 下载 evidence.json，按文档的 IDs 查 Facts。更新提案必须引用同一 Base 变更前后的实现或常量，以及当前通过的测试。发布任务在干净检出中重跑测试、重算 ID，拒绝越界或失效引用。PR 正文列出 ID。重叠裁决只能引用该组当前函数 ID。报告含源码，仅限有权阅读代码的人员访问。启用模型提案会将受影响文档的相关源码事实、候选调用链和测试状态发送至已配置服务。
+
+AST 提取直接锚定的 Go 函数、条件、返回语句、字面量及同文件显式常量。未覆盖动态配置、跨文件常量求值和任意自然语言语义。迁移、新增等缺少同名历史实现时需人工核实。测试通过不能证明每条业务描述正确。缺口会在主干摘要告警，模型不能自行解除，仍需人工审核。
+
 ## 2. 唯一性与覆盖
 
 - Covered / Total 统计规则清单中从入口可达且有 Base 的比例。Missing 是待补或入口不可达的规则。Unmapped 是可达但没有直接定义的辅助函数，逐个判断是否值得建条目。清单外规则不计入分母，覆盖不证明业务语义准确。
 - 同一函数体映射多篇 Base 时，Review 按函数和各文档内容生成指纹。即使两篇描述不同分支也触发复核。未处理的重叠、缺失实现或规则缺口返回 1，输入错误返回 2。
 - 先按 [治理规范](SOURCE_GUIDE.md) 进行 LLM 审核。确认独立后，由负责人在 MR 审核清单 reviews 中的记录，键为指纹，值为 `independent: 审核人、依据和分支差异`。修改实现或任一文档后需重审。程序只核对指纹和记录，身份与批准由仓库保护策略保证。不得用例外消除重复定义。
+
+### 自动裁决代码重叠
+
+在 GitHub Actions 单独设置变量 `KNOWLEDGE_ADJUDICATE=true`，复用第 5 节的 KNOWLEDGE_MODEL_URL、KNOWLEDGE_REVIEW_MODEL 和密钥 KNOWLEDGE_MODEL_TOKEN。无需开启提案。启用前确认允许将重叠组的正式 Base 全文和它们直接引用的 Go 函数源码发送到指定服务。只在 main 推送后运行，默认关闭。
+
+主干检查发现 LLM_REVIEW_REQUIRED 时，工作流即使检查失败也会尝试裁决。下载 knowledge-impact 产物中的 adjudication.json，按 fingerprint 查找文档、函数、原文引句、函数证据 ID、判定理由和处置建议。报告只供审核，禁止执行其中的指令。无未决重叠时不调用模型。
+
+| 输出 | 处理 |
+| --- | --- |
+| duplicate / complementary | 保留一个 Base，合并条件与证据，其他文档改为引用 |
+| independent | 负责人核对独立条件，按本节的 reviews 规则审批 |
+| conflict / uncertain | 保持阻断，补充测试证据，交领域负责人裁决 |
+| duplicate_implementation | 核对多个实现，统一知识定义并提出代码收拢任务 |
+
+自动裁决仅以同一函数的重叠组为入口，额外核对组内文档的其他直接实现。完全不共享函数的两篇文档仍需另行查重。程序核对引句与证据 ID是否真实存在，无法保证语义推断正确。每次最多尝试 20 组，超限、缺配置、超时、证据缺失或格式异常的组按 uncertain 处理。任何模型输出都不会自行写入批准、删除文档或将失败检查改成成功。
+
+在可信仓库根目录也可本地运行。通过环境安全提供 MODEL_URL、REVIEW_MODEL 和 MODEL_TOKEN，确保 harness 已在 PATH 中。命令重新计算地图，标准输出为 JSON，仍有待处理项时退出码为 1。
+
+```bash
+python3 -B ci/github-actions/knowledge_adjudicate.py
+```
 
 ## 3. 增量更新
 
@@ -86,3 +131,11 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 全量分析、未映射变更、需要新增或删除规则、复核不确定以及发布前主干已变化时，由领域负责人按报告复查。无更新时不创建 PR。同一提交重跑复用已有 PR，不覆盖分支。不同推送可能影响同一知识点，审核时需对照最新主干和已有提案。仅修改知识文档不会再次调用模型。
 
 本地模拟模型与发布接口可运行 `python3 -B -m unittest discover -s ci/github-actions`。
+
+### 缺口跟踪与独立复核
+
+详细取舍见 [ADR 002](../docs/decisions/002-knowledge-evidence.md)。主干采集自动执行映射到 Base 的 Go 测试包。需信任仓库代码并在隔离运行器执行。覆盖报告、证据链和模型阻断标记随 Actions 产物保留 14 天，长期核验可按提交重新生成。
+
+启用 KNOWLEDGE_PROPOSE 后先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
+
+要跟踪未解决缺口，启用仓库 Issues，允许工作流使用 issues: write，设置 Actions 变量 KNOWLEDGE_GAP_ISSUES=true。默认关闭。同步只操作带专属标记的机器人 Issue，按当前主干串行去重。检查完整通过且无缺口才自动关闭快照类告警。历史实现缺失和模型分歧需手工确认。即使不开启同步，仍须检查 Actions 摘要及 evidence.json。
