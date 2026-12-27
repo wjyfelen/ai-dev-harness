@@ -147,3 +147,11 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 ### 分级合入
 
 按[分级合入逻辑与部署步骤](../docs/decisions/004-risk-based-merge.md)配置。仅设置 KNOWLEDGE_PROPOSE 时仍然创建草稿。按需在知识仓登记固定小时模板，发布任务另需 KNOWLEDGE_PR_TOKEN、严格必需检查 evidence 和 KNOWLEDGE_AUTO_MAX。先试行 L1，确认实际运行效果后再选择 L2。L3 永不自动合入。风险明细在 risk.json，主干校验已经失败时先检查 evidence.json。
+
+### 删除和证据失效
+
+[删除规则](../docs/decisions/005-manual-deletions.md)优先于 L1 和 L2。PR 查看 deletion-review 产物，主干查看 knowledge-impact。先读 deletion.json 的 events 和 historical，用旧提交取回原文和测试。任何一项删除整份交人，不能以测试变绿解除限制。
+
+在仓库根目录运行 `python3 -B ci/github-actions/knowledge_deletion.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "${TMPDIR:-/tmp}/knowledge-review"` 可比较两次提交。需要 Git、Go 和 Python 3。普通人工路径的退出码 0 表示报告生成完毕，必须查看 manual 字段。报告有缺口时也需人工处理。
+
+默认不向模型发送删除报告。团队批准后可单独开启变量 KNOWLEDGE_DELETION_ADVICE=true，复用审核模型配置。发送内容包括历史路径、锚点、对象标识和变更类别。输出仅为调查建议，不会生成补丁。KNOWLEDGE_GAP_ISSUES 开启时对应人工告警须负责人关闭。

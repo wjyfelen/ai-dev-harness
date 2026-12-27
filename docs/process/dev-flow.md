@@ -589,7 +589,7 @@ GitLab 配好 knowledgeRepo、commands.git、gitlab.url 和 GITLAB_TOKEN 后，�
 3. 同一主题允许多个独立 MR。Knowledge-Key 用于检索和比较。协作时经授权可复用分支，也可以使用 `kb/faq/<知识点ID>/<提案ID>` 提交不同方案。不得覆盖他人分支。
 4. 合入前按[并发治理方案](../decisions/003-concurrent-proposals.md)检查最新主干上的候选合并结果。重复内容人工核实后关闭，主干已改同一文档须重新取证。Git 无文本冲突也要验证规则和依赖。主干变动使旧的合入资格失效，无需提前刷新所有待定分支。
 
-主干任务新建的 Base 提案按[分级合入逻辑](../decisions/004-risk-based-merge.md)取整份 PR 的最高风险。默认只建草稿。分级不改变业务代码或手工 MR 的审批权限。
+发现任一删除或迁移事件，整份 PR 必须按[人工删除流程](../decisions/005-manual-deletions.md)核实原单测、评测和下游，再由人合入。模型只能给建议。其余主干任务新建的 Base 提案按[分级合入逻辑](../decisions/004-risk-based-merge.md)取整份 PR 的最高风险。默认只建草稿。分级不改变业务代码或手工 MR 的审批权限。
 
 ### 新需求和 Bug 修复
 

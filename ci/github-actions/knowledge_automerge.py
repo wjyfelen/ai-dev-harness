@@ -1,4 +1,5 @@
 """Only merge a new, verified proposal from this trusted main workflow."""
+import knowledge_deletion as deletion
 import json
 import os
 import re
@@ -32,7 +33,7 @@ def verify(pr, repo, base, head):
             pr["head"]["ref"] == "knowledge/auto-" + base)
 
 
-def finish(url, base, head, attempts=30):
+def finish(url, base, head, attempts=30, *, before, tree):
     repo = os.environ["GITHUB_REPOSITORY"]
     match = re.fullmatch("https://github.com/" + re.escape(repo) + r"/pull/([0-9]+)", url)
     if not match:
@@ -56,6 +57,10 @@ def finish(url, base, head, attempts=30):
             raise ValueError("Candidate checks failed")
         if pr.get("mergeable_state") != "clean" or pr.get("mergeable") is not True:
             continue
+        deletion.enforce(before, base)
+        deletion.enforce(base, tree)
+        if api("git/commits/" + head)["tree"]["sha"] != tree:
+            raise ValueError("Unverified proposal tree")
         if not protected() or api("git/ref/heads/main")["object"]["sha"] != base:
             raise ValueError("Strict protection unavailable or main advanced")
         result = api(path + "/merge", "--method", "PUT", "-f", "sha=" + head,

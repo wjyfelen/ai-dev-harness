@@ -100,3 +100,5 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 第六、七题依据[并发提案决策](../docs/decisions/003-concurrent-proposals.md)，覆盖同主题并行、主干前移和无文本冲突的过期提案。
 
 治理题 008 至 012 依据[分级合入决策](../docs/decisions/004-risk-based-merge.md)，分别覆盖固定小时模板、整份 PR 最高风险、业务条件冲突、L2 放行前提及主干前移。
+
+治理题 013 至 018 依据[删除人工合入决策](../docs/decisions/005-manual-deletions.md)，覆盖函数内联、混合 PR、原实现与测试同时消失、单测断言删除、Base 合并和基线删项。

@@ -65,7 +65,9 @@ flowchart TD
     D -->|No| E["Resolve gaps, duplicates or conflicts"]
     D -->|Yes| F{"Verified main still current at merge?"}
     F -->|No| C
-    F -->|Yes| G["Merge one under branch protection"]
+    F -->|Yes| N{"Removal detected?"}
+    N -->|Yes| O["Human merge only"]
+    N -->|No| G["Merge one under branch protection"]
 ```
 
 [Concurrency and branch protection](docs/decisions/003-concurrent-proposals.md). Several PRs may propose changes to one authoritative definition.
@@ -75,7 +77,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
-    B --> J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
+    B --> X{"Removal, migration or unknown history?"}
+    X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
+    Y --> Z["Advice only. A human must merge"]
+    X -->|No| J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
     J -->|Gaps| K["Warn and block, optionally sync GitHub Issues"] --> H
     J --> U{"Unapproved Base overlap on a function?"}
     U -->|Yes, review enabled| V["Compare rules and code, validate quotes and evidence IDs"]
@@ -103,7 +108,7 @@ flowchart TD
     P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. See the [risk policy](docs/decisions/004-risk-based-merge.md).
+[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

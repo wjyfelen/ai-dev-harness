@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-016",
+  "agent_id": "knowledge-maintainer",
+  "answer": "删除断言触发 L3，模型只能建议，保留原预期并人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

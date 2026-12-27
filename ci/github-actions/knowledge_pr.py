@@ -1,6 +1,7 @@
 """Draft, independently review, then publish narrow Base edits from a main push."""
 import knowledge_automerge as auto
 import knowledge_risk as risk
+import knowledge_deletion as deletion
 import hashlib
 import json
 import os
@@ -164,6 +165,7 @@ def prepare(folder, before, after):
 
 
 def propose(folder, before, after):
+    deletion.enforce(before, after)
     plan = json.loads((folder / "knowledge-update.json").read_text())
     if not plan["Files"]:
         return
@@ -191,6 +193,8 @@ def propose(folder, before, after):
     if not all_edits:
         return
     decision = risk.classify(all_edits, expected, bundle, plan, bool(verdict))
+    if decision.get("reason") == "deletion-review":
+        raise ValueError("L3: a proposed removal requires human action")
     if decision["level"] == "L3":
         (folder / "manual.json").write_text(json.dumps({"after": after, "error": decision["reason"]}))
         print("::warning::L3 knowledge proposal requires manual review.")
@@ -226,6 +230,7 @@ def review_models(data, paths, bundle, before, after):
 def apply(folder, before, after):
     proposal = json.loads((folder / "approved.json").read_text())
     require((proposal["before"], proposal["after"]) == (before, after), "Stale proposal")
+    deletion.enforce(before, after)
     binary = str(folder.parent / "harness")
     plan = json.loads(cmd(binary, "tool", "knowledge-map", "changes", before))
     bundle = json.loads(cmd(binary, "tool", "knowledge-evidence", before, "--test"))
@@ -246,6 +251,7 @@ def apply(folder, before, after):
                 and isinstance(verdict.get("reason"), str) and bool(verdict["reason"].strip()))
     require(not model_edits or reviewed, "No verified review")
     decision = risk.classify(proposal["edits"], expected, bundle, plan, reviewed)
+    require(decision.get("reason") != "deletion-review", "Manual deletion only")
     require(decision["level"] == proposal["level"], "Risk changed during validation")
     files = render(proposal["edits"], plan["Recheck"])
     require(files, "No changes to apply")
@@ -275,6 +281,8 @@ def publish(before, after):
     head = cmd("gh", "api", "repos/" + repo + "/commits/main", "--jq", ".sha")
     require(head == after, "Main advanced; recheck the source before publishing")
     tree = cmd("git", "write-tree")
+    deletion.enforce(before, after)
+    deletion.enforce(after, tree)
     title = "docs(knowledge): align Base with " + after[:12]
     proposal = Path(os.environ["RUNNER_TEMP"]) / "knowledge-report" / "approved.json"
     data = json.loads(proposal.read_text())
@@ -313,7 +321,7 @@ def publish(before, after):
     env = dict(os.environ, GH_TOKEN=os.environ["KNOWLEDGE_PR_TOKEN"])
     url = subprocess.check_output(args, env=env, text=True).strip()
     print(url)
-    auto.finish(url, after, head_sha)
+    auto.finish(url, after, head_sha, before=before, tree=tree)
 
 
 if __name__ == "__main__":

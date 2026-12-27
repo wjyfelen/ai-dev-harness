@@ -11,6 +11,9 @@ import knowledge_pr as pr
 
 class ProposalTest(unittest.TestCase):
     def setUp(self):
+        guard = patch.object(pr.deletion, "enforce")
+        self.guard = guard.start()
+        self.addCleanup(guard.stop)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.addCleanup(os.chdir, os.getcwd())
@@ -72,6 +75,21 @@ class ProposalTest(unittest.TestCase):
         other = dict(self.edit, claim=dict(self.edit["claim"], condition="unpaid"))
         with self.assertRaisesRegex(ValueError, "differ"):
             self.propose([self.edit], "approve", [other])
+
+    def test_removed_text_blocks_approved_models(self):
+        self.edit["new"] = "Only carts."
+        with self.assertRaisesRegex(ValueError, "removal"):
+            self.propose([self.edit], "approve")
+        self.assertFalse((self.folder / "approved.json").exists())
+        self.assertEqual(json.loads((self.folder / "risk.json").read_text())["level"], "L3")
+
+    def test_removed_source_skips_draft(self):
+        self.guard.side_effect = ValueError("manual")
+        with patch.object(pr, "ask") as ask:
+            with self.assertRaisesRegex(ValueError, "manual"):
+                pr.prepare(self.folder, "before", "after")
+            ask.assert_not_called()
+        self.assertFalse(Path("output").exists())
 
     def test_approval(self):
         self.assertEqual(self.propose([self.edit], "approve"), ["blind", "draft", "review"])

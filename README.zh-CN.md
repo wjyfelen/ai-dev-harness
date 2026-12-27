@@ -63,7 +63,9 @@ flowchart TD
     D -->|失败| E["补证或处理重复与冲突"]
     D -->|通过| F{"合入时主干仍为已验证版本？"}
     F -->|否| C
-    F -->|是| G["按主干保护规则合入一份"]
+    F -->|是| N{"有删除事件？"}
+    N -->|有| O["只允许人工合入"]
+    N -->|无| G["按主干保护规则合入一份"]
 ```
 
 [并发治理与主干保护设置](docs/decisions/003-concurrent-proposals.md) · 正式定义唯一，同一主题可以同时有多个 PR。
@@ -73,7 +75,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["推送到 main"] --> B["分析代码差异、Base 和下游依赖，保留影响报告"]
-    B --> J["Harness 按 Git 版本提取 AST、入口链和测试结果，分配证据 ID"]
+    B --> X{"删除、迁移或证据无法比较？"}
+    X -->|是| Y["整份 L3：回查旧实现、单测、评测、依赖"]
+    Y --> Z["模型仅建议，必须人工合入"]
+    X -->|否| J["Harness 按 Git 版本提取 AST、入口链和测试结果，分配证据 ID"]
     J -->|存在缺口| K["告警并阻断，可选同步 GitHub Issue"] --> H
     J --> U{"同一函数有未审批的多份 Base？"}
     U -->|有，已启用裁决| V["模型比对全文与实现，程序校验引文和证据 ID"]
@@ -101,7 +106,7 @@ flowchart TD
     P -->|是| M["锁定提案 SHA 请求合入"]
 ```
 
-[证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
+[证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
 
 ### 四类真源 + 评测：各管一件事
 

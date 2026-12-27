@@ -12,6 +12,9 @@ from knowledge_pr import prepare
 
 class RiskTests(unittest.TestCase):
     def setUp(self):
+        guard = patch("knowledge_deletion.enforce")
+        guard.start()
+        self.addCleanup(guard.stop)
         self.name = "knowledge/domains/coupon/base/window.md"
         self.sym = "rule.go#Window"
         self.rules = {self.name: dict(symbol=self.sym, template="可用 {hours} 小时。")}
@@ -57,7 +60,7 @@ class RiskTests(unittest.TestCase):
         self.assertEqual(risk.classify(edits, self.expected, self.bundle, self.plan, False)["level"], "L1")
         self.bundle["Documents"]["other"] = dict(Consumers=[])
         self.plan["Recheck"]["other"] = []
-        edits.append(dict(path="other", claim=dict(subject="cart", scope="orders", condition="paid",
+        edits.append(dict(path="other", old="a", new="ab", claim=dict(subject="cart", scope="orders", condition="paid",
                                                  before="all", after="paid", unit="none")))
         self.assertEqual(risk.classify(edits, self.expected, self.bundle, self.plan, True)["level"], "L2")
         self.plan["Recheck"]["other"] = ["SKILL.md"]
@@ -72,6 +75,9 @@ class RiskTests(unittest.TestCase):
 
 class MergeAPITests(unittest.TestCase):
     def setUp(self):
+        guard = patch("knowledge_deletion.enforce")
+        self.guard = guard.start()
+        self.addCleanup(guard.stop)
         env = patch.dict(os.environ, GITHUB_REPOSITORY="org/repo", KNOWLEDGE_PR_TOKEN="fake")
         env.start()
         self.addCleanup(env.stop)
@@ -81,23 +87,30 @@ class MergeAPITests(unittest.TestCase):
                        base=dict(ref="main", sha="base"))
         self.run = dict(head_sha="head", status="completed", conclusion="success",
                         pull_requests=[dict(number=12, base=self.pr["base"], head=self.pr["head"])])
-        self.responses = [self.pr, dict(workflow_runs=[self.run]), dict(strict=True, contexts=["evidence"]),
+        self.responses = [self.pr, dict(workflow_runs=[self.run]), dict(tree=dict(sha="tree")), dict(strict=True, contexts=["evidence"]),
                           dict(object=dict(sha="base")), dict(merged=True, sha="merged")]
 
     def test_exact_merge(self):
         with patch.object(auto, "api", side_effect=self.responses) as api:
-            auto.finish(self.url, "base", "head", 1)
+            auto.finish(self.url, "base", "head", 1, before="before", tree="tree")
             self.assertIn("sha=head", api.call_args.args)
             self.assertEqual(api.call_args.args[0], "pulls/12/merge")
+
+    def test_deletion_overrides_green_checks(self):
+        for results in ([ValueError("deleted source")], [None, ValueError("deleted knowledge")]):
+            self.guard.side_effect = results
+            with patch.object(auto, "api", side_effect=self.responses) as api, self.assertRaises(ValueError):
+                auto.finish(self.url, "base", "head", 1, before="before", tree="tree")
+            self.assertFalse(any("/merge" in call.args[0] for call in api.call_args_list))
 
     def test_guardrails(self):
         for i, bad in ((0, dict(self.pr, draft=True)), (0, dict(self.pr, mergeable_state="blocked")),
                        (1, dict(workflow_runs=[])),
                        (1, dict(workflow_runs=[dict(self.run, conclusion="failure")])),
-                       (2, dict(strict=False, contexts=["evidence"])), (2, dict(strict=True, contexts=[])),
-                       (3, dict(object=dict(sha="newer")))):
+                       (2, dict(tree=dict(sha="wrong"))), (3, dict(strict=False, contexts=["evidence"])), (3, dict(strict=True, contexts=[])),
+                       (4, dict(object=dict(sha="newer")))):
             results = self.responses.copy()
             results[i] = bad
             with patch.object(auto, "api", side_effect=results) as api, self.assertRaises(ValueError):
-                auto.finish(self.url, "base", "head", 1)
+                auto.finish(self.url, "base", "head", 1, before="before", tree="tree")
             self.assertFalse(any("/merge" in call.args[0] for call in api.call_args_list))

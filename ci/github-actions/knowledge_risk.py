@@ -1,4 +1,5 @@
 """Risk decisions are derived from verified evidence, never a model-supplied score."""
+from knowledge_deletion import removed_text
 import json
 from pathlib import Path
 import re
@@ -61,6 +62,8 @@ def classify(edits, expected, bundle, plan, reviewed):
     levels = {}
     for edit in edits:
         path = edit["path"]
+        if removed_text(edit["old"], edit["new"]):
+            return {"level": "L3", "reason": "deletion-review"}
         doc = bundle["Documents"][path]
         if path not in plan["Recheck"] or plan["Recheck"].get(path) or doc.get("Consumers"):
             return {"level": "L3", "reason": "unverified downstream impact"}
