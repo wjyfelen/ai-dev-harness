@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-033",
+  "agent_id": "knowledge-maintainer",
+  "answer": "停止自动采信，核实工单与代码预期，人工确认后重新验证。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

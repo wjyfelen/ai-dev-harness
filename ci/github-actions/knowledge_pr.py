@@ -178,6 +178,7 @@ def propose(folder, before, after):
     data = evidence(plan, before, after)
     # Never expose stored golden answers or the approver identity to the generation model.
     data["behavior"] = {key: behavior[key] for key in ("status", "witnesses", "cells")}
+    data["change_reason"] = behavior["acceptance"].get("reason", "")
     data["criteria"] = behavior["acceptance"]["criteria"]
     data["requirement"] = behavior["acceptance"]["requirement"]
     bundle = json.loads((folder / "evidence.json").read_text())
@@ -314,6 +315,9 @@ def publish(before, after):
             "Checks: risk policy, mapping, evidence, references, schema, links, "
             "tables, local paths and secret scan. Verify business semantics and downstream steps before merging.\n\n"
             "Run: https://github.com/" + repo + "/actions/runs/" + os.environ["GITHUB_RUN_ID"])
+    source = data.get("behavior", {}).get("acceptance", {})
+    if source.get("source") == "github":
+        body += f"\n\nBusiness intent: PR #{source['pr']} · review {source['review']} · {source['requirement']}"
     if impact["manual"]:
         body += "\n\n" + downstream.summary(impact)
     remote = cmd("gh", "api", "--method", "GET", "repos/" + repo + "/git/matching-refs/heads/" + branch,

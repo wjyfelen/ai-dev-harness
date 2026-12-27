@@ -9,6 +9,10 @@ permissions:
 
 jobs:
   knowledge-update:
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
     if: github.event.deleted == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -28,11 +32,20 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
         run: python3 -B ci/github-actions/knowledge_deletion.py "$BEFORE" "$AFTER" "$RUNNER_TEMP/knowledge-report"
+      - name: Collect acceptance from the merged code PR
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KNOWLEDGE_INTENT_REVIEWERS: ${{ vars.KNOWLEDGE_INTENT_REVIEWERS }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: python3 -B ci/github-actions/knowledge_source.py
       - name: Compare original and revised tests on both code revisions
         id: intent
         env:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
+          REVIEWED_INTENT: ${{ steps.source.outputs.record }}
           KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
         run: python3 -B ci/github-actions/knowledge_intent.py "$BEFORE" "$AFTER" "$RUNNER_TEMP/knowledge-report"
       - name: Build Harness
@@ -71,6 +84,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
           MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          REVIEWED_INTENT: ${{ steps.source.outputs.record }}
           KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
           DRAFT_MODEL: ${{ vars.KNOWLEDGE_DRAFT_MODEL }}
           REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
@@ -109,6 +123,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       actions: read
+      issues: read
       contents: write
       pull-requests: write
     env:
@@ -129,8 +144,17 @@ jobs:
           artifact-ids: ${{ needs.knowledge-update.outputs.artifact }}
           merge-multiple: true
           path: ${{ runner.temp }}/knowledge-report
+      - name: Collect acceptance from the merged code PR
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KNOWLEDGE_INTENT_REVIEWERS: ${{ vars.KNOWLEDGE_INTENT_REVIEWERS }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: python3 -B ci/github-actions/knowledge_source.py
       - name: Recompute scope and validate changes
         env:
+          REVIEWED_INTENT: ${{ steps.source.outputs.record }}
           KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
           HARNESS_CMD_GIT: git
           HARNESS_CMD_GO: go

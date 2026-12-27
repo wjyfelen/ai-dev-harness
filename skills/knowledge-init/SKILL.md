@@ -34,3 +34,5 @@ description: 从 Go 业务入口初始化或补齐知识基线，沿调用链提
 - 重跑地图、证据、引用和断链检查，针对关联问题执行评测。提交前刷新主干和待定 MR。按域准备 MR，附查重结果、规则分母、变更原因、验证记录及尚未验证的调用。遵循仓库审批权限，获得授权后才发布，禁止自动合入。流程见[知识回补](../../docs/process/dev-flow.md)。
 
 初始化时给 FAQ、派生 Base、Skill 和场景编排声明直接 knowledge_refs，正文链接到相关步骤。按[下游复核方案](../../docs/decisions/007-downstream-review.md)核对两版依赖与回归用例。
+
+增量更新按[审核来源](../../docs/decisions/008-reviewed-intent.md)核对 PR、验收条件与测试，不自行填写审批人或推断授权。

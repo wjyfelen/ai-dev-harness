@@ -1,4 +1,4 @@
-"""Test-first evidence. Only a separately maintained acceptance record can attest intent."""
+"""Test-first evidence. Match independent approvals to the observed behavior."""
 import json
 import os
 from pathlib import Path
@@ -31,24 +31,34 @@ def compare(cells, changed_tests):
     return "no_observed_difference"
 
 
+def match(record, report):
+    return (isinstance(record, dict) and all(record.get(k) == report[k] for k in ("before", "after"))
+            and all(isinstance(record.get(k), str) and record[k].strip()
+                    for k in ("requirement", "criteria", "owner"))
+            and isinstance(record.get("tests"), list) and bool(report["witnesses"])
+            and all(isinstance(t, str) for t in record["tests"])
+            and sorted(record["tests"]) == report["witnesses"])
+
+
 def approval(report):
-    # This record is supplied by a repository maintainer, never by model output or the PR.
-    raw = os.getenv("KNOWLEDGE_INTENT", "")
-    if not raw:
-        return None
+    # The runner supplies the GitHub result. Never use the proposal as an approval source.
     try:
-        record = json.loads(raw)
-        if not isinstance(record, dict) or any(record.get(k) != report[k] for k in ("before", "after")):
+        auto = json.loads(os.getenv("REVIEWED_INTENT") or "{}")
+        if not isinstance(auto, dict):
             return None
-        if not all(isinstance(record.get(k), str) and record[k].strip()
-                   for k in ("requirement", "criteria", "owner")):
-            return None
-        if not isinstance(record.get("tests"), list) or not report["witnesses"] or not all(
-                isinstance(t, str) for t in record["tests"]) or sorted(record["tests"]) != report["witnesses"]:
-            return None
-        return {key: record[key] for key in ("requirement", "criteria", "owner", "tests")}
+        manual = json.loads(os.getenv("KNOWLEDGE_INTENT") or "{}")
+        if auto.get("source") == "github":
+            if (isinstance(manual, dict) and all(manual.get(k) == report[k] for k in ("before", "after"))
+                    and (not match(manual, report) or manual["criteria"] != auto["criteria"])):
+                return None
+            if not match(auto, report):
+                return None
+            return auto
+        if match(manual, report):
+            return {key: manual[key] for key in ("requirement", "criteria", "owner", "tests")}
     except (ValueError, TypeError):
-        return None
+        pass
+    return None
 
 
 def historical_context(before, files):
@@ -109,6 +119,16 @@ def inspect(before, after):
     if status == "behavior_candidate":
         report["witnesses"] = sorted({t for c in ("old_new", "new_old") for t in cells[c]["failed"]})
         record = approval(report)
+        if not record:
+            try:
+                source_record = json.loads(os.getenv("REVIEWED_INTENT") or "{}")
+                default = "witness_mismatch" if source_record else "manual_required"
+                if match(source_record, report):
+                    default = "manual_conflict"
+                error = source_record.get("error", default)
+                report["intent_gap"] = error if re.fullmatch("[a-z_]+", error) else "unavailable"
+            except (ValueError, AttributeError, TypeError):
+                report["intent_gap"] = "unavailable"
         if record and code and not report.get("truncated"):
             report.update(acceptance=record, manual=False, status="confirmed_change")
     elif status == "no_observed_difference" and not evaluation and not tests:
@@ -161,6 +181,11 @@ def main(before, after, folder):
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print("### Business intent · " + report["status"], file=out)
+            source = report.get("acceptance", {})
+            if source.get("source") == "github":
+                print(f"- Reviewed PR #{source['pr']} · review {source['review']}", file=out)
+            if report.get("intent_gap"):
+                print("- Approval gap · " + report["intent_gap"], file=out)
             for name, cell in report["cells"].items():
                 print("- " + name + " (code / tests) · " + cell["state"], file=out)
 

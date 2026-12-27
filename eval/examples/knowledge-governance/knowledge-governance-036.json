@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-036",
+  "agent_id": "knowledge-maintainer",
+  "answer": "重新读取 PR 和审核记录，重跑矩阵，发现漂移立即停止。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

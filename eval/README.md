@@ -106,3 +106,5 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 治理题 019 至 024 对应[新旧测试与业务意图](../docs/decisions/006-test-first-intent.md)，覆盖同步修改、编译不兼容、单点与区间、测试放宽、过期确认和覆盖缺口。真实 Go 测试矩阵另见[交叉验证测试](../ci/github-actions/test_knowledge_intent.py)。
 
 治理题 025 至 030 对应[下游联动](../docs/decisions/007-downstream-review.md)，覆盖同时删除、间接依赖、工具边界、旧文残留、跨版本误判与人工合入。
+
+治理题 031 至 036 覆盖[代码 PR 业务意图](../docs/decisions/008-reviewed-intent.md)中的授权、无工单、工单冲突、审批过期、用例差异及发布复验。

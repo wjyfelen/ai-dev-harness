@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-032",
+  "agent_id": "knowledge-maintainer",
+  "answer": "明确 issue 为 null，提供原因、验收条件和区分测试，由授权人独立审批。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

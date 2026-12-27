@@ -633,3 +633,5 @@ GitLab 配好 knowledgeRepo、commands.git、gitlab.url 和 GITLAB_TOKEN 后，�
 
 [`../../skills/dev-flow/`](../../skills/dev-flow/)（流程入口 skill）、[`incident-triage.md`](./incident-triage.md)、[`change-scope.md`](./change-scope.md)、
 [`review-layers.md`](./review-layers.md)、[`review-memory.md`](./review-memory.md)、[`capabilities.md`](./capabilities.md)（能力目录）、[`tooling-layers.md`](./tooling-layers.md)。
+
+业务变更沿用[代码 PR 验收记录](../decisions/008-reviewed-intent.md)。正文变更后重新评审，核对区分用例和关联工单。
