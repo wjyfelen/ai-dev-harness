@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-044",
+  "agent_id": "knowledge-maintainer",
+  "answer": "不能跨用例举证。匹配完整包名和叶节点，父级汇总与兄弟用例不能代替。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

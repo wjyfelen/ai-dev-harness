@@ -52,6 +52,19 @@ class CrossChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             intent.verify_targets(report, [dict(evidence=["t"])], facts)
 
+    def test_only_failed_leaf_can_support_an_edit(self):
+        parent = "demo/cart#TestUse"
+        leaf = parent + "/expired/detail"
+        cross = dict(failed=[parent, parent+"/expired", leaf])
+        report = dict(module="demo", cells={"old_new": cross})
+        self.assertEqual(intent.leaf_failures(cross), {leaf})
+        for name in ("TestUse", "TestUse/expired", "TestUse/threshold"):
+            facts = {"t": dict(Kind="test", Symbol="cart/use_test.go#"+name)}
+            with self.assertRaises(ValueError):
+                intent.verify_targets(report, [dict(evidence=["t"])], facts)
+        facts["t"]["Symbol"] = "cart/use_test.go#TestUse/expired/detail"
+        intent.verify_targets(report, [dict(evidence=["t"])], facts)
+
     def test_only_scoped_confirmation(self):
         record = dict(before="a", after="b", owner="product", criteria="90 qualifies",
                       requirement="REQ-8", tests=["demo/cart#TestUse"])

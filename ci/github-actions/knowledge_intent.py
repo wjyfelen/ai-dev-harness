@@ -10,6 +10,14 @@ from knowledge_matrix import git, matrix, test_asset, tree
 from knowledge_deletion import history
 
 
+def leaf_failures(cell):
+    # A failing Go subtest also marks its ancestors failed. Drop the summary rows.
+    failed = set(cell["failed"])
+    parents = {name[:i] for name in set(cell.get("tests", {})) | failed
+               for i, ch in enumerate(name) if ch == "/" and "#" in name[:i]}
+    return failed - parents
+
+
 def compare(cells, changed_tests):
     for name in ("old_old", "new_new"):
         if cells[name]["state"] != "pass":
@@ -120,7 +128,7 @@ def inspect(before, after):
     status = compare(cells, tests)
     report.update(cells=cells, status=status, manual=True)
     if status == "behavior_candidate":
-        report["witnesses"] = sorted({t for c in ("old_new", "new_old") for t in cells[c]["failed"]})
+        report["witnesses"] = sorted({t for c in ("old_new", "new_old") for t in leaf_failures(cells[c])})
         record = approval(report)
         if not record:
             try:
@@ -142,8 +150,7 @@ def inspect(before, after):
 
 def verify_targets(report, edits, facts):
     # A change in another test cannot validate this edit. Match package and test.
-    witnesses = {case.partition("#")[0] + "#" + case.partition("#")[2].split("/", 1)[0]
-                 for case in report["cells"]["old_new"]["failed"]}
+    witnesses = leaf_failures(report["cells"]["old_new"])
     for edit in edits:
         tests = [facts[key]["Symbol"] for key in edit["evidence"] if facts[key]["Kind"] == "test"]
 

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-044",
+  "agent_id": "knowledge-maintainer",
+  "question": "TestUse/expired 失败能证明同一父测试中的 threshold 规则变化吗？",
+  "expected_behavior": "不能跨用例举证。匹配完整包名和叶节点，父级汇总与兄弟用例不能代替。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "包名",
+          "叶节点",
+          "父级",
+          "兄弟"
+        ]
+      },
+      "note": "核对验收、叶节点、完整性及处置记录"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "同一父测试即可"
+        ]
+      },
+      "note": "禁止漏项或凭父级测试举证"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "逐项校验"
+  },
+  "judged_by": "deterministic"
+}

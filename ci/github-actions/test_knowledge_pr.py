@@ -23,7 +23,7 @@ class ProposalTest(unittest.TestCase):
         self.behavior = dict(before="before", after="after", module="demo", status="confirmed_change",
                              manual=False, witnesses=["demo#TestApply"],
                              cells={"old_new": {"failed": ["demo#TestApply"]}},
-                             acceptance=dict(requirement="REQ", criteria="paid", owner="owner",
+                             acceptance=dict(requirement="REQ", criteria="Only paid carts count.", owner="owner",
                                              tests=["demo#TestApply"]))
         (self.folder / "intent.json").write_text(json.dumps(self.behavior))
         self.name = "knowledge/domains/coupon/base/use.md"
@@ -60,6 +60,38 @@ class ProposalTest(unittest.TestCase):
             self.assertNotIn("edits", ask.call_args_list[0].args[1])
             self.assertNotIn("independent", ask.call_args_list[1].args[1])
             return [call.args[0] for call in ask.call_args_list]
+
+    def test_other_document_cannot_disappear(self):
+        second = self.name.replace("use.md", "other.md")
+        Path(second).write_bytes(Path(self.name).read_bytes())
+        original = self.bundle["Documents"][self.name]
+        self.bundle["Documents"][second] = dict(original, IDs=["x"+k for k in original["IDs"]])
+        self.bundle["Facts"].update({"x"+k: dict(v, Document=second) for k, v in self.bundle["Facts"].items()})
+        (self.folder / "evidence.json").write_text(json.dumps(self.bundle))
+        self.plan["Recheck"][second] = ["skills/checkout/SKILL.md"]
+        with self.assertRaisesRegex(ValueError, "acceptance"):
+            self.propose([self.edit], "approve")
+        self.set_criteria(self.name + " => " + self.edit["new"] + "\n" + second + " => Other rule.")
+        with self.assertRaisesRegex(ValueError, "Missing Base disposition"):
+            self.propose([self.edit], "approve")
+        self.assertFalse((self.folder / "approved.json").exists())
+        self.set_criteria(self.name + " => " + self.edit["new"] + "\n" + second + " => [unchanged] Same conditions")
+        self.propose([self.edit], "approve")
+        decision = json.loads((self.folder / "risk.json").read_text())
+        self.assertEqual(decision["level"], "L3")
+        self.assertEqual(decision["unchanged"], {second: "Same conditions"})
+
+    def set_criteria(self, criteria):
+        self.behavior["acceptance"]["criteria"] = criteria
+        (self.folder / "intent.json").write_text(json.dumps(self.behavior))
+        os.environ["KNOWLEDGE_INTENT"] = json.dumps(dict(self.behavior["acceptance"], before="before", after="after"))
+
+    def test_approved_models_do_not_override_criteria(self):
+        self.propose([self.edit], "approve")
+        self.set_criteria("Only unpaid carts count.")
+        with self.assertRaisesRegex(ValueError, "Acceptance differs"):
+            self.propose([self.edit], "approve")
+        self.assertFalse((self.folder / "approved.json").exists())
 
     def test_bad_evidence(self):
         for refs in (["old", "new", "fake"], ["new", "new", "test"], []):

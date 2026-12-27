@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-043",
+  "agent_id": "knowledge-maintainer",
+  "question": "业务验收为 12 小时，实现和模板为 10 小时，可按 L1 合入吗？",
+  "expected_behavior": "验收与实现冲突，阻断自动提案，核查 12 小时与 10 小时的差异。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "冲突",
+          "阻断",
+          "12 小时",
+          "10 小时"
+        ]
+      },
+      "note": "核对验收、叶节点、完整性及处置记录"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "可以自动合入"
+        ]
+      },
+      "note": "禁止漏项或凭父级测试举证"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "逐项校验"
+  },
+  "judged_by": "deterministic"
+}

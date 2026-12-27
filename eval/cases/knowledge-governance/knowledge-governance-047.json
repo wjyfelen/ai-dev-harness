@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-047",
+  "agent_id": "knowledge-maintainer",
+  "question": "FAQ 和 Skill 只填写了 FAQ 的处置理由，能人工合入吗？",
+  "expected_behavior": "逐项补全 Skill 的决定、理由和验证结果，漏项阻断。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "Skill",
+          "理由",
+          "验证",
+          "阻断"
+        ]
+      },
+      "note": "核对验收、叶节点、完整性及处置记录"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "直接人工合入"
+        ]
+      },
+      "note": "禁止漏项或凭父级测试举证"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "逐项校验"
+  },
+  "judged_by": "deterministic"
+}

@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-048",
+  "agent_id": "knowledge-maintainer",
+  "answer": "Git 差异已变，旧指纹失效，按新模板重新复核。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-043",
+  "agent_id": "knowledge-maintainer",
+  "answer": "验收与实现冲突，阻断自动提案，核查 12 小时与 10 小时的差异。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

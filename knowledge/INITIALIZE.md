@@ -184,3 +184,7 @@ PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impa
 人工路径只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。
 
 主干报告中的 downstream.json 同时列出旧版与新版直接或间接依赖。按[下游复核方案](../docs/decisions/007-downstream-review.md)处理并保留回归依据。
+
+### 逐项核验
+
+[完整性门禁与回执说明](../docs/decisions/010-review-completeness.md)覆盖验收目标、子测试和多份 Base。命中下游时，在 PR 检查产物中下载 review-template.json，填写每一项的决定、原因和验证结果，提交为 `.github/knowledge-reviews/<before>.json`。

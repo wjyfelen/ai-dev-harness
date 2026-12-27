@@ -17,3 +17,5 @@
 涉及业务变化时，按 [ADR 008](../docs/decisions/008-reviewed-intent.md) 在正文加入唯一的 knowledge-intent 块，列出 reason、criteria、tests 和 issue。关联工单请注明 Closes 与工单编号，无工单填 null。编辑后重新申请审核。
 
 - [ ] 涉及入口分派或门槛调整时，核对接口候选、分支真假和相邻门槛的测试结果。
+
+- [ ] 按 [ADR 010](../docs/decisions/010-review-completeness.md) 核对每份 Base 的验收目标和叶节点。若有下游任务，提交 review-template.json 填好的逐项处置记录。

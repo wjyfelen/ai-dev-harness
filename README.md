@@ -79,7 +79,9 @@ flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
     B --> DS["Compare both graphs for FAQ, Skill, scenario and derived Base impacts"]
     DS -->|Broken reference| K
-    DS -->|Affected| DR["List changes and replay steps. Draft only, L3"] --> Z
+    DS -->|Affected| DR{"Do all PR decisions match the Git changes?"}
+    DR -->|Missing or stale| K
+    DR -->|Complete| Z
     B --> X{"Removal, migration or unknown history?"}
     X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
     Y --> Z["Advice only. A human must merge"]
@@ -100,7 +102,7 @@ flowchart TD
     U -->|No| C{"Checks pass and proposals enabled?"}
     C -->|Disabled or no source changes| D["Report only"]
     C -->|Failed checks| H["Manual investigation"]
-    C -->|Reproduce fixed template| G
+    C -->|Reproduce fixed template| AC
     C -->|Other incremental changes| E["Draft Base text with evidence IDs"]
     C -->|Same evidence, separate context| R["Derive an independent correction"]
     R --> T{"Compare rule fields, text, IDs and numbers"}
@@ -109,7 +111,9 @@ flowchart TD
     T -->|Agree| F{"Check semantics and omissions"}
     F -->|Confirmed change but no edit| K
     F -->|Rejected or uncertain| K
-    F -->|Approved| G{"Rerun tests, recompute IDs and verify main"}
+    F -->|Approved| AC{"Check every target, leaf test and decision"}
+    AC -->|Gap or mismatch| K
+    AC -->|Complete| G{"Rerun tests, recompute IDs and verify main"}
     G -->|Failed| H
     G -->|Passed| I{"Highest risk across the PR"}
     I -->|L3 or disabled| H
@@ -118,7 +122,7 @@ flowchart TD
     P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
+[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

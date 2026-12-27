@@ -77,7 +77,9 @@ flowchart TD
     A["推送到 main"] --> B["分析代码差异、Base 和下游依赖，保留影响报告"]
     B --> DS["对比两版依赖，定位 FAQ、Skill、场景工具和派生 Base"]
     DS -->|失效引用| K
-    DS -->|命中下游| DR["列出修改与回归建议，最多发布 L3 草稿"] --> Z
+    DS -->|命中下游| DR{"PR 逐项核对下游处置与 Git 差异"}
+    DR -->|漏项或过期| K
+    DR -->|齐全| Z
     B --> X{"删除、迁移或证据无法比较？"}
     X -->|是| Y["整份 L3：回查旧实现、单测、评测、依赖"]
     Y --> Z["模型仅建议，必须人工合入"]
@@ -98,7 +100,7 @@ flowchart TD
     U -->|无| C{"检查通过且开启提案？"}
     C -->|关闭或无源码变化| D["仅保留报告"]
     C -->|检查失败| H["人工排查"]
-    C -->|固定模板直接复算| G
+    C -->|固定模板直接复算| AC
     C -->|其余增量变更| E["模型引用证据 ID 起草 Base 正文"]
     C -->|同一证据，隔离上下文| R["独立推导应改内容"]
     R --> T{"核对业务字段、原文、证据 ID 和数字"}
@@ -107,7 +109,9 @@ flowchart TD
     T -->|一致| F{"交叉审核语义与遗漏"}
     F -->|已确认行为变化但提案为空| K
     F -->|拒绝或不确定| K
-    F -->|通过| G{"重跑测试、重算证据 ID、核对主干版本"}
+    F -->|通过| AC{"逐份核对验收目标、叶子用例与处置"}
+    AC -->|缺失或冲突| K
+    AC -->|完整| G{"重跑测试、重算证据 ID、核对主干版本"}
     G -->|失败| H
     G -->|通过| I{"整份 PR 取最高风险"}
     I -->|L3 或未授权| H
@@ -116,7 +120,7 @@ flowchart TD
     P -->|是| M["锁定提案 SHA 请求合入"]
 ```
 
-[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
+[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
 
 ### 四类真源 + 评测：各管一件事
 

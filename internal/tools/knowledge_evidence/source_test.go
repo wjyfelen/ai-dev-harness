@@ -41,3 +41,14 @@ func TestBinding(t *testing.T) {
 		t.Fatal("citation reuse")
 	}
 }
+
+func TestSubtestAnchor(t *testing.T) {
+	ref := testRef.FindStringSubmatch(`  - test: "cart/use_test.go#TestUse/threshold/满80 证据"`)
+	if len(ref) != 3 || ref[2] != "TestUse/threshold/满80" {
+		t.Fatal(ref)
+	}
+	results := outcomes([]byte("{\"Action\":\"pass\",\"Test\":\"TestUse/threshold/满80\"}\n{\"Action\":\"pass\"}\n"), true)
+	if results[ref[2]] != "pass" || results["TestUse/expired"] != "" {
+		t.Fatal(results)
+	}
+}

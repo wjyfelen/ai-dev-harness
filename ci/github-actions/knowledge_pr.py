@@ -60,7 +60,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def ask(role, data):
     if role in ("draft", "blind"):
-        instruction = ('Update only editable_paths where a rule changed. Return '
+        instruction = ('Use the exact reviewed replacement for each editable_path, once. Escalate unsupported targets. Return '
                        '{"edits":[{"path":"...","old":"unique verbatim body text","new":"replacement","evidence":["E-..."],'
                        '"claim":{"subject":"...","scope":"...","condition":"...","before":"...",'
                        '"after":"...","unit":"..."}}]}. Use short canonical terms in the document language. '
@@ -157,6 +157,7 @@ def signature(edits):
 
 
 def prepare(folder, before, after):
+    (folder / "approved.json").unlink(missing_ok=True)
     try:
         return propose(folder, before, after)
     except Exception as exc:
@@ -189,7 +190,9 @@ def propose(folder, before, after):
         require(not cmd("git", "diff", "--name-only", before, after, "--", "knowledge/merge-rules.json"),
                 "Policy changes require a separate review")
     fixed = list(expected.values())
-    pending = set(plan["Recheck"]) - set(expected)
+    targets, unchanged = risk.dispositions(data["criteria"], plan["Recheck"], expected)
+    pending = set(plan["Recheck"]) - set(expected) - set(unchanged)
+    data["approved_targets"] = targets
     if fixed:
         render(fixed, plan["Recheck"])
         validate(fixed, bundle, plan["Recheck"], before, after)
@@ -202,7 +205,8 @@ def propose(folder, before, after):
     if not all_edits:
         raise ValueError("Confirmed behavior change with no proposed update; verify manually")
     intent.verify_targets(behavior, all_edits, data["facts"])
-    decision = risk.classify(all_edits, expected, bundle, plan, bool(verdict))
+    unchanged = risk.verify_scope(all_edits, expected, plan, data["criteria"])
+    decision = risk.classify(all_edits, expected, bundle, plan, bool(verdict), unchanged)
     if decision.get("reason") == "deletion-review":
         raise ValueError("L3: a proposed removal requires human action")
     if decision["level"] == "L3":
@@ -212,7 +216,7 @@ def propose(folder, before, after):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
             print("Knowledge PR risk level: " + decision["level"], file=out)
     (folder / "risk.json").write_text(json.dumps(decision, ensure_ascii=False))
-    proposal = dict(before=before, after=after, behavior=behavior, edits=all_edits, independent=independent,
+    proposal = dict(before=before, after=after, behavior=behavior, unchanged=unchanged, edits=all_edits, independent=independent,
                     verdict=verdict, level=decision["level"])
     (folder / "approved.json").write_text(json.dumps(proposal, ensure_ascii=False))
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
@@ -264,7 +268,9 @@ def apply(folder, before, after):
     reviewed = (isinstance(verdict, dict) and verdict.get("decision") == "approve"
                 and isinstance(verdict.get("reason"), str) and bool(verdict["reason"].strip()))
     require(not model_edits or reviewed, "No verified review")
-    decision = risk.classify(proposal["edits"], expected, bundle, plan, reviewed)
+    unchanged = risk.verify_scope(proposal["edits"], expected, plan, behavior["acceptance"]["criteria"])
+    require(unchanged == proposal["unchanged"], "Base dispositions changed")
+    decision = risk.classify(proposal["edits"], expected, bundle, plan, reviewed, unchanged)
     require(decision.get("reason") != "deletion-review", "Manual deletion only")
     require(decision["level"] == proposal["level"], "Risk changed during validation")
     files = render(proposal["edits"], plan["Recheck"])
@@ -301,7 +307,10 @@ def publish(before, after):
     proposal = Path(os.environ["RUNNER_TEMP"]) / "knowledge-report" / "approved.json"
     data = json.loads(proposal.read_text())
     level = data.get("level", "L3")
-    impact = downstream.inspect(before, tree, paths)
+    unchanged = data.get("unchanged", {})
+    if unchanged:
+        level = "L3"
+    impact = downstream.inspect(before, tree, paths + sorted(unchanged))
     require(not impact["Invalid"], "Broken downstream references")
     if impact["manual"]:
         level = "L3"
@@ -318,6 +327,8 @@ def publish(before, after):
     source = data.get("behavior", {}).get("acceptance", {})
     if source.get("source") == "github":
         body += f"\n\nBusiness intent: PR #{source['pr']} · review {source['review']} · {source['requirement']}"
+    if unchanged:
+        body += "\n\nVerify unchanged Base in risk.json: " + ", ".join(sorted(unchanged))
     if impact["manual"]:
         body += "\n\n" + downstream.summary(impact)
     remote = cmd("gh", "api", "--method", "GET", "repos/" + repo + "/git/matching-refs/heads/" + branch,

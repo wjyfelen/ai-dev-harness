@@ -56,6 +56,22 @@ class RiskTests(unittest.TestCase):
             self.assertEqual(proposal["level"], "L1")
             self.assertEqual(proposal["edits"][0]["new"], "可用 10 小时。")
 
+    def test_fixed_acceptance_is_exact(self):
+        edits = list(self.expected.values())
+        for criteria in ("12 hours", "10 minutes", "not 10 hours", "12 小时", "12 -> 10 hours", "[unchanged] ok"):
+            with self.assertRaises(ValueError):
+                risk.verify_scope(edits, self.expected, self.plan, criteria)
+        for criteria in ("10 hours", "10 小时", "可用 10 小时。"):
+            self.assertEqual(risk.verify_scope(edits, self.expected, self.plan, criteria), {})
+
+    def test_coverage_guard(self):
+        self.plan["Recheck"]["other"] = []
+        self.assertEqual(risk.classify(list(self.expected.values()), self.expected,
+                                       self.bundle, self.plan, False)["level"], "L3")
+        for bad in ("a => x", "a => x\na => y", "a => x\nb => [unchanged]"):
+            with self.assertRaises(ValueError):
+                risk.dispositions(bad, {"a", "b"}, {})
+
     def test_no_assumed_unit(self):
         for text in ("func Window() int {return 10}", "func Window() time.Duration {return 10*time.Minute}"):
             self.bundle["Facts"]["new"]["Text"] = text

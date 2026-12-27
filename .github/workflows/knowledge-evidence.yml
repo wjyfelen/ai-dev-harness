@@ -56,7 +56,13 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           NATIVE_AUTO: ${{ github.event.pull_request.auto_merge != null }}
-        run: python3 -B ci/github-actions/knowledge_downstream.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
+          HARNESS_CMD_GIT: git
+        run: |
+          mkdir -p "$RUNNER_TEMP/deletion-report"
+          go build -o "$RUNNER_TEMP/impact-harness" ./cmd/harness
+          "$RUNNER_TEMP/impact-harness" tool knowledge-map changes "$BASE" > "$RUNNER_TEMP/deletion-report/knowledge-update.json" || status=1
+          python3 -B ci/github-actions/knowledge_downstream.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
+          exit "${status:-0}"
       - name: Retain historical evidence even when the current map fails
         if: always() && github.event_name != 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
