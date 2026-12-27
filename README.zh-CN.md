@@ -75,6 +75,12 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["推送到 main"] --> B["分析代码差异、Base 和下游依赖，保留影响报告"]
+    INIT["首次构建或基线变更"] --> AUD{"独立验收样本核对完整性、准确性和唯一性"}
+    AUD -->|差异| K
+    AUD -->|通过| DS
+    AUD -->|未评测导出函数| H
+    DS -->|缺失直接声明| K
+    DS -->|疑似依赖且来源变化| DR
     B --> DS["对比两版依赖，定位 FAQ、Skill、场景工具和派生 Base"]
     DS -->|失效引用| K
     DS -->|命中下游| DR{"PR 逐项核对下游处置与 Git 差异"}
@@ -120,7 +126,7 @@ flowchart TD
     P -->|是| M["锁定提案 SHA 请求合入"]
 ```
 
-[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
+[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [ADR 011](docs/decisions/011-baseline-discovery.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
 
 ### 四类真源 + 评测：各管一件事
 

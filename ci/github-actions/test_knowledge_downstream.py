@@ -153,3 +153,18 @@ class DownstreamTest(unittest.TestCase):
                     [dict(r, validation="TODO") for r in rows], [dict(r, decision="unchanged") for r in rows]]:
             with self.assertRaises(ValueError):
                 check(bad)
+
+    def test_hint_escalates_only_on_affected_base(self):
+        text = "优惠券达到门槛后才能使用。"
+        self.put(self.base, "base", body=text)
+        self.put(self.faq, "faq", body=text)
+        current = self.commit()
+        report = downstream.inspect(current, current, [])
+        self.assertFalse(report["manual"])
+        self.assertIn(self.faq, downstream.summary(report))
+        report = downstream.inspect(current, current, [self.base])
+        self.assertTrue(report["manual"])
+        self.assertTrue(any(t["Consumer"] == self.faq and t["State"] == "suspected" for t in report["Tasks"]))
+        self.put(self.faq, "faq", body="[规则](a.md)")
+        report = downstream.inspect(current, self.commit(), [])
+        self.assertTrue(report["Invalid"])

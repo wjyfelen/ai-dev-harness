@@ -83,3 +83,5 @@ cat "$report/downstream.json"
 ```
 
 查看输出目录下的 downstream.json。若目录中已有本次 knowledge-update.json，程序同时检查 Recheck 给出的来源。需要逐项写明修改、测试结果或无需调整的证据。删除仍由人工处理。
+
+[未声明依赖发现](../docs/decisions/011-baseline-discovery.md)会拦截未声明的直接链接或路径。共用函数或相同正文为 SUSPECTED，确认后再补 knowledge_refs。

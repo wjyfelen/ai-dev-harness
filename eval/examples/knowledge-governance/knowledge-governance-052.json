@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-052",
+  "agent_id": "knowledge-maintainer",
+  "answer": "直接链接缺少 knowledge_refs 会阻断，补声明或纠正误引后重跑。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

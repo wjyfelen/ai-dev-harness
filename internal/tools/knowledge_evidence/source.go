@@ -49,6 +49,9 @@ func extract(file, src string) (map[string][]snippet, error) {
 			case *ast.FuncLit:
 				return false
 			case *ast.IfStmt:
+				if x.Init != nil {
+					add("if_init", x.Init)
+				}
 				add("condition", x.Cond)
 			case *ast.ForStmt:
 				if x.Cond != nil {

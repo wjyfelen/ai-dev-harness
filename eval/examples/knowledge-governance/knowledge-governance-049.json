@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-049",
+  "agent_id": "knowledge-maintainer",
+  "answer": "需要独立验收样本比对规则，复核未登记导出函数，满分不能证明没有遗漏。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

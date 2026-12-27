@@ -101,8 +101,8 @@ func relevant(p string) bool {
 	return path.Base(p) == "SKILL.md" || path.Base(p) == "SCENARIO.md" || (strings.HasPrefix(p, "knowledge/") && strings.HasSuffix(p, ".md"))
 }
 
-func load(root string) (map[string]doc, error) {
-	docs := map[string]doc{}
+func load(root string) (Snapshot, error) {
+	docs := Snapshot{}
 	err := fs.WalkDir(os.DirFS(root), ".", func(p string, f fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -120,7 +120,7 @@ func load(root string) (map[string]doc, error) {
 		if err != nil {
 			return err
 		}
-		d, err := parse(string(data))
+		d, err := ReadDocument(p, "", string(data))
 		if err != nil {
 			return fmt.Errorf("%s: %w", p, err)
 		}
@@ -130,12 +130,12 @@ func load(root string) (map[string]doc, error) {
 	return docs, err
 }
 
-func dependencies(docs map[string]doc) (map[string][]string, []string) {
+func dependencies(docs Snapshot) (map[string][]string, []string) {
 	rev := map[string][]string{}
 	var issues []string
 	for src, d := range docs {
-		for _, target := range d.refs {
-			base := docs[target]
+		for _, target := range d.doc.refs {
+			base := docs[target].doc
 			if !strings.HasPrefix(target, "knowledge/") || base.kind != "base" || base.status != "OFFICIAL" || src == target {
 				issues = append(issues, fmt.Sprintf("INVALID %s -> %s (expected distinct OFFICIAL Base)", src, target))
 			}
@@ -167,6 +167,13 @@ func scan(root string, changed map[string]bool, w io.Writer) (bool, error) {
 	}
 	rev, issues := dependencies(docs)
 	var lines []string
+	for _, h := range Discover(docs) {
+		if h.Blocking {
+			issues = append(issues, h.String())
+		} else {
+			lines = append(lines, h.String())
+		}
+	}
 	for p := range rev {
 		if changed != nil && !changed[p] {
 			continue

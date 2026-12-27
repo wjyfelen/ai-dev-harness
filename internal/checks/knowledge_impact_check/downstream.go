@@ -11,10 +11,11 @@ import (
 
 // Document is a versioned business asset. Keep only line numbers and fingerprints for reuse checks.
 type Document struct {
-	Kind, Blob string
-	Lines      map[string][]int
-	doc        doc
-	sentences  map[[32]byte][]int
+	Kind, Blob     string
+	Lines          map[string][]int
+	doc            doc
+	symbols, paths map[string]int
+	sentences      map[[32]byte][]int
 }
 
 func Relevant(p string) bool { return relevant(p) && !strings.Contains("/"+p+"/", "/node_modules/") }
@@ -33,12 +34,24 @@ func ReadDocument(p, blob, body string) (Document, error) {
 	case "SCENARIO.md":
 		kind = "scenario"
 	}
-	item := Document{Kind: kind, Blob: blob, Lines: map[string][]int{}, doc: d, sentences: map[[32]byte][]int{}}
+	item := Document{symbols: map[string]int{}, paths: map[string]int{}, Kind: kind, Blob: blob, Lines: map[string][]int{}, doc: d, sentences: map[[32]byte][]int{}}
 	lines := strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
 	front, _ := header(body)
 	for i, s := range lines {
+		if !strings.HasPrefix(strings.TrimSpace(s), "- test:") {
+			for _, sym := range symbolRef.FindAllString(s, -1) {
+				if item.symbols[sym] == 0 {
+					item.symbols[sym] = i + 1
+				}
+			}
+		}
 		if lines[0] == "---" && i < len(front)+2 {
 			continue
+		}
+		for _, ref := range basePath.FindAllString(s, -1) {
+			if item.paths[ref] == 0 {
+				item.paths[ref] = i + 1
+			}
 		}
 		// A retained verbatim line is a review clue, never proof of a contradiction.
 		text := strings.TrimSpace(s)
@@ -68,14 +81,11 @@ type Task struct {
 type Report struct {
 	Tasks   []Task
 	Invalid []string
+	Hints   []Hint
 }
 
 func routes(s Snapshot, roots map[string]bool) (map[[2]string]Route, []string) {
-	docs := map[string]doc{}
-	for p, d := range s {
-		docs[p] = d.doc
-	}
-	rev, issues := dependencies(docs)
+	rev, issues := dependencies(s)
 	sort.Strings(issues)
 	for p := range rev {
 		sort.Strings(rev[p])
@@ -136,7 +146,31 @@ func Compare(old, cur Snapshot, mapped []string) Report {
 	for k := range b {
 		keys[k] = true
 	}
-	r := Report{[]Task{}, invalid}
+	r := Report{Tasks: []Task{}, Invalid: invalid, Hints: Discover(cur)}
+	// Keep an old undeclared dependency visible if the Base disappears in this PR.
+	suspect := map[[2]string]Hint{}
+	for _, h := range append(Discover(old), r.Hints...) {
+		key := [2]string{h.Base, h.Consumer}
+		if roots[h.Base] && !keys[key] {
+			suspect[key] = h
+		}
+	}
+	for _, h := range r.Hints {
+		if h.Blocking {
+			r.Invalid = append(r.Invalid, h.String())
+		}
+	}
+	for k, h := range suspect {
+		d := cur[h.Consumer]
+		state := "suspected"
+		if d.Blob == "" {
+			d = old[h.Consumer]
+			state = "deleted"
+		}
+		r.Tasks = append(r.Tasks, Task{Base: h.Base, Consumer: h.Consumer, Kind: d.Kind, State: state,
+			Action:  fmt.Sprintf("核实未声明依赖 %s L%d，确认后补 knowledge_refs，误报请说明依据", h.Signal, h.Line),
+			OldBlob: old[k[1]].Blob, NewBlob: cur[k[1]].Blob, OldBase: old[k[0]].Blob, NewBase: cur[k[0]].Blob})
+	}
 	for k := range keys {
 		root, p := k[0], k[1]
 		kind := cur[p].Kind

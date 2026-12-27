@@ -188,3 +188,5 @@ PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impa
 ### 逐项核验
 
 [完整性门禁与回执说明](../docs/decisions/010-review-completeness.md)覆盖验收目标、子测试和多份 Base。命中下游时，在 PR 检查产物中下载 review-template.json，填写每一项的决定、原因和验证结果，提交为 `.github/knowledge-reviews/<before>.json`。
+
+首次验收运行 `harness tool knowledge-evidence --test --audit`。按[验收口径与操作流程](../docs/decisions/011-baseline-discovery.md)准备独立评测清单，核对三项结果和未覆盖的候选。

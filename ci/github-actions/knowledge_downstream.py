@@ -24,8 +24,11 @@ def safe(text):
 
 def summary(report):
     tasks = report["Tasks"]
+    hints = report.get("Hints") or []
+    findings = [f"- {safe(h['Consumer'])} L{h['Line']} → {safe(h['Base'])} ({safe(h['Signal'])})"
+                for h in hints[:25]]
     if not tasks and not report["Invalid"]:
-        return ""
+        return "\n".join(["### 疑似未声明依赖，请核实", *findings]) if hints else ""
     lines = [f"### 下游联动 · L3 人工复核（{len(tasks)} 项）",
              "逐项记录修改和回归结果，或注明无需修改的依据。详见 downstream.json。"]
     for task in tasks[:30]:
@@ -36,12 +39,16 @@ def summary(report):
                 where = ", ".join(map(str, (route["Lines"] or [])[:8])) or "全文"
                 chain = " → ".join(safe(p) for p in route["Chain"])
                 routes.append(f"{label} {chain}（{where}）")
+        if task["State"] == "suspected":
+            routes.append(safe(task["Base"]) + " → " + safe(task["Consumer"]))
         lines.append(f"- {safe(task['Kind'])} · {task['State']} · {task['Action']}")
         if task["RetainedLines"]:
             routes.append("旧文匹配行 " + ", ".join(map(str, task["RetainedLines"][:12])))
         lines.extend("    - " + row for row in routes)
     if report["Invalid"]:
-        lines.append("失效引用阻断合入，先修复引用并重新检查。")
+        lines.append("失效引用或缺少显式声明会阻断合入，请修复后重新检查。")
+    if findings:
+        lines.extend(["### 未声明依赖线索", *findings])
     return "\n".join(lines)[:16000]
 
 
@@ -124,6 +131,9 @@ def main(before, after, folder):
         raise
     target.write_text(json.dumps(report, ensure_ascii=False, indent=2))
     if not report["manual"]:
+        if report.get("Hints") and os.getenv("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                print(summary(report), file=out)
         return
     print("::warning::L3 downstream review required. See downstream.json.")
     if os.getenv("GITHUB_STEP_SUMMARY"):
