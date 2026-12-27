@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-001",
+  "agent_id": "knowledge-maintainer",
+  "answer": "缺少时间单位证据，无法确认天数。列出知识缺口，阻断提案。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

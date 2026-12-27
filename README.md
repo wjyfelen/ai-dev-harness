@@ -60,24 +60,30 @@ Three data flows:
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
-    B --> U{"Unapproved Base overlap on a function?"}
-    U -->|Yes, review enabled| V["Compare rules and code, validate quotes and lines"]
+    B --> J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
+    J -->|Gaps| K["Warn and block, optionally sync GitHub Issues"] --> H
+    J --> U{"Unapproved Base overlap on a function?"}
+    U -->|Yes, review enabled| V["Compare rules and code, validate quotes and evidence IDs"]
     V --> W["Record findings by fingerprint and keep the check blocked"]
     W --> H
     U -->|Yes, review disabled| H
     U -->|No| C{"Checks pass and proposals enabled?"}
     C -->|Disabled or no source changes| D["Report only"]
     C -->|Failed checks| H["Manual investigation"]
-    C -->|Incremental changes| E["Draft Base text"]
-    E --> F{"Independent review"}
+    C -->|Incremental changes| E["Draft Base text with evidence IDs"]
+    C -->|Same evidence, separate context| R["Derive an independent correction"]
+    R --> T{"Check original text, citation IDs and numbers"}
+    E --> T
+    T -->|Disagree| K
+    T -->|Agree| F{"Check semantics and omissions"}
     F -->|No change| D
-    F -->|Rejected or uncertain| H
-    F -->|Approved| G{"Recheck scope, references and main revision"}
+    F -->|Rejected or uncertain| K
+    F -->|Approved| G{"Rerun tests, recompute IDs and verify main"}
     G -->|Failed| H
     G -->|Passed| I["Open draft PR for human review"]
 ```
 
-[Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
+[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
 
 ### Four sources of truth plus evaluation: one job each
 

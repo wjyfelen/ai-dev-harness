@@ -86,3 +86,13 @@ go run ./cmd/harness tool agent-eval --suite eval/cases/promo-kb --input eval/ex
 ## 真实采集
 
 使用 [--live 适配器协议](../knowledge/INITIALIZE.md)，与离线 --input 二选一。
+
+## 知识治理回归集
+
+[治理题集](cases/knowledge-governance/) 单独验证证据不足时如何答复和处理。五道种子来自[证据与审批决策](../docs/decisions/002-knowledge-evidence.md)中的单位缺失、测试跳过、版本过期、独立复核分歧、重复告警和不完整扫描。合成快照只验证断言及回放链路。真实模型评测使用 --live，不能用合成成绩代替。工具及工作流的执行行为另由 Go 和 Python 测试验证。
+
+```bash
+harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/examples/knowledge-governance --baseline eval/baselines/knowledge-governance.json --fail-on regression
+```
+
+每次改动评估是否改变预期行为、证据、工具调用或异常分支。有影响时连同方案、实现、评测题与断言一起提交。新增题目先验证错误答案能被拦下。变更既有基线需说明业务依据和差异，不能用重录基线消除退化。

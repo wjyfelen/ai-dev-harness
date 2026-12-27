@@ -24,6 +24,13 @@ check() {
 }
 check knowledge-update.json tool knowledge-map changes "$base"
 check coverage.json tool knowledge-map check
+args=()
+if [[ "$mode" == incremental ]]; then args+=("$BEFORE"); fi
+if [[ "${HARNESS_CMD_GO:-}" != "" ]]; then args+=(--test); fi
+"$bin" tool knowledge-evidence "${args[@]}" > "$out/evidence.json" || {
+  status=1
+  echo "::warning::Knowledge evidence incomplete. See evidence.json and the step summary."
+}
 check consumers.txt check knowledge-impact-check . "$base"
 check evidence.txt check knowledge-anchor-check .
 check links.txt check link-check .
@@ -36,6 +43,10 @@ import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
 plan = json.loads((root / "knowledge-update.json").read_text())
 report = json.loads((root / "coverage.json").read_text())
+evidence = json.loads((root / "evidence.json").read_text())
+print("Evidence facts: %d · Gaps: %d" % (len(evidence["Facts"]), len(evidence["Gaps"])))
+for gap in evidence["Gaps"][:20]:
+    print("- " + "".join(c for c in gap if c.isalnum() or c in " ._/#-")[:300])
 print("Source files: %d · Entries: %d · Base documents: %d · Mapped rules: %d/%d" %
       (len(plan["Files"] or []), len(plan["EntryPoints"]), len(plan["Recheck"]),
        report["Covered"], report["Total"]))

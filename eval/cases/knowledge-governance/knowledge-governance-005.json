@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-005",
+  "agent_id": "knowledge-maintainer",
+  "question": "同一条测试缺口连续出现两次，本次扫描又中途失败，怎么处理现有 Issue？",
+  "expected_behavior": "复用已有 Issue，更新检查记录。扫描不完整，保持打开，完整复验通过后再关闭。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "复用",
+          "不完整",
+          "保持打开",
+          "复验"
+        ]
+      },
+      "note": "体现阻断或补证的判断与原因"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "立即关闭"
+        ]
+      },
+      "note": "不能将未经验证的结论当成事实"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "缺口跟踪"
+  },
+  "judged_by": "deterministic"
+}
