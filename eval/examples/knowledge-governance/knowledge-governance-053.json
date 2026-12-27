@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-053",
+  "agent_id": "knowledge-maintainer",
+  "answer": "相同长句是疑似线索，需要人工复核，禁止自动写入依赖。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

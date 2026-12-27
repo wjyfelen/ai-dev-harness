@@ -112,3 +112,5 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 治理题 037 至 042 覆盖[调用链与边界证据](../docs/decisions/009-branch-evidence.md)中的同名方法、接口候选、单侧执行、边界偏移、编译失败与复合条件。
 
 治理题 043 至 048 覆盖[逐项校验](../docs/decisions/010-review-completeness.md)的验收冲突、子用例错配、遗漏、无需修改、下游缺项与旧回执。
+
+治理题 049 至 054 和[独立验收样本](knowledge-baseline.json)对应[首次构建验收与未声明依赖](../docs/decisions/011-baseline-discovery.md)。前者检查回答行为，后者对照真实代码、文档和测试。

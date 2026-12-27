@@ -21,10 +21,11 @@ const Name = "knowledge-evidence"
 
 func init() {
 	registry.RegisterTool(registry.Tool{Name: Name, Status: registry.Implemented, Summary: "按 Git 快照生成知识证据与缺口", Run: run,
-		Describe: map[string]any{"tool": Name, "usage": "harness tool knowledge-evidence [BASE_SHA] [--test]", "exit_codes": "0 complete, 1 gaps, 2 invalid or unstable snapshot", "purpose": "Generate versioned code and test citations; --test executes repository tests"}})
+		Describe: map[string]any{"tool": Name, "usage": "harness tool knowledge-evidence [BASE_SHA] [--test] [--audit]", "exit_codes": "0 complete, 1 gaps, 2 invalid or unstable snapshot", "purpose": "Generate versioned code and test citations; --test executes repository tests"}})
 }
 
 type bundle struct {
+	Audit         *auditResult `json:",omitempty"`
 	Before, After string
 	Documents     map[string]*document
 	Facts         map[string]fact
@@ -66,15 +67,23 @@ func clean(e *registry.Env) (string, error) {
 }
 func run(e *registry.Env) int {
 	args := e.Args
+	audit := len(args) > 0 && args[len(args)-1] == "--audit"
+	if audit {
+		args = args[:len(args)-1]
+	}
 	tests := len(args) > 0 && args[len(args)-1] == "--test"
 	if tests {
 		args = args[:len(args)-1]
 	}
 	if len(args) > 1 || (len(args) == 1 && !regexp.MustCompile("^[a-f0-9]{7,64}$").MatchString(args[0])) {
-		fmt.Fprintln(e.Stderr, "expected [BASE_SHA] [--test]")
+		fmt.Fprintln(e.Stderr, "expected [BASE_SHA] [--test] [--audit]")
 		return 2
 	}
-	b, err := collect(e, args, tests)
+	if audit && !tests {
+		fmt.Fprintln(e.Stderr, "--audit requires --test")
+		return 2
+	}
+	b, err := collect(e, args, tests, audit)
 	if err != nil {
 		fmt.Fprintln(e.Stderr, err)
 		return 2
@@ -85,7 +94,7 @@ func run(e *registry.Env) int {
 	}
 	return 0
 }
-func collect(e *registry.Env, args []string, tests bool) (bundle, error) {
+func collect(e *registry.Env, args []string, tests bool, audit bool) (bundle, error) {
 	b := bundle{Documents: map[string]*document{}, Facts: map[string]fact{}, Gaps: []string{}}
 	head, err := clean(e)
 	if err != nil {
@@ -173,6 +182,37 @@ func collect(e *registry.Env, args []string, tests bool) (bundle, error) {
 	}
 	for _, d := range b.Documents {
 		sort.Strings(d.IDs)
+	}
+	if audit {
+		raw, err := os.ReadFile("eval/knowledge-baseline.json")
+		if err != nil {
+			return b, err
+		}
+		manifest, err := os.ReadFile("knowledge/entries.json")
+		if err != nil {
+			return b, err
+		}
+		var m struct{ Rules map[string]string }
+		if err = json.Unmarshal(manifest, &m); err != nil {
+			return b, err
+		}
+		var symbols []string
+		for s := range r.Blocks {
+			symbols = append(symbols, s)
+		}
+		if err = b.audit(raw, m.Rules, roots, r.Owners, symbols); err != nil {
+			return b, err
+		}
+		hints, err := impact.DiscoverAt(".")
+		if err != nil {
+			return b, err
+		}
+		for _, h := range hints {
+			b.Audit.Dependencies = append(b.Audit.Dependencies, h.String())
+			if h.Blocking {
+				b.Gaps = append(b.Gaps, h.String())
+			}
+		}
 	}
 	sort.Strings(b.Gaps)
 	end, err := clean(e)

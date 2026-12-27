@@ -77,6 +77,12 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
+    INIT["Initialization or baseline changes"] --> AUD{"Check completeness, accuracy and uniqueness against fixtures"}
+    AUD -->|Mismatch| K
+    AUD -->|Passed| DS
+    AUD -->|Unassessed exports| H
+    DS -->|Missing direct declaration| K
+    DS -->|Suspected dependency on changed Base| DR
     B --> DS["Compare both graphs for FAQ, Skill, scenario and derived Base impacts"]
     DS -->|Broken reference| K
     DS -->|Affected| DR{"Do all PR decisions match the Git changes?"}
@@ -122,7 +128,7 @@ flowchart TD
     P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
+[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [ADR 010](docs/decisions/010-review-completeness.md) · [ADR 011](docs/decisions/011-baseline-discovery.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

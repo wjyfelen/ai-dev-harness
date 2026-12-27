@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-054",
+  "agent_id": "knowledge-maintainer",
+  "answer": "候选中可能有辅助方法，由负责人逐项确认，不直接扣分。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

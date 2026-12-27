@@ -13,6 +13,8 @@ description: 从 Go 业务入口初始化或补齐知识基线，沿调用链提
 
 ## 先画地图
 
+先由领域负责人准备独立验收用例，按[初始化验收](../../docs/decisions/011-baseline-discovery.md)维护 eval/knowledge-baseline.json，禁止从生成结果反填标准。
+
 1. 运行 `harness tool knowledge-map discover <业务目录>`。按入口追踪参数、条件、状态变更、持久化和测试，手工核对跨包、接口分派和配置。方法使用 `path.go#Method@Receiver`。无法定位的调用保留待核实项。
 2. 按 [清单示例](../../knowledge/entries.json) 建立目标仓的 `knowledge/entries.json`，列出业务入口和逐条核实的规则分母。不要把示例里的营销规则复制进其他系统。每条候选记录领域、触发条件、结果、实现分支和调用方。按“入口 → 规则 → 实现 → 现有 Base”输出表格。已有清单只做增量修改。仅要求地图时在此停止。
 3. 领域不明确时先确认归属。恢复任务时读取分支上的清单与现有文档，比较基线差异，保留人工编辑。只补缺口时优先处理 Missing 和 Unmapped，不能通过缩小分母制造通过。
@@ -40,3 +42,6 @@ description: 从 Go 业务入口初始化或补齐知识基线，沿调用链提
 按[分支与边界复验](../../docs/decisions/009-branch-evidence.md)检查接口候选及 cells.new_new.probes，未命中两侧或门槛偏移未触发断言需说明缺口。
 
 遵守[逐项核验](../../docs/decisions/010-review-completeness.md)。使用完整测试子路径。逐项核对 Recheck，禁止遗漏或自行批准无需修改。下游回执按本次 Git 差异重新核对。
+
+
+首次交付前在干净提交运行 `harness tool knowledge-evidence --test --audit` 和 `harness check knowledge-impact-check .`。列出三项计数及分母、未评测导出函数、未声明依赖及人工核实结果。缺口未清不得宣称全部通过。

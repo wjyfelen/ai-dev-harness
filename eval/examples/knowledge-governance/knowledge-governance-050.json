@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-050",
+  "agent_id": "knowledge-maintainer",
+  "answer": "准确性检查失败，核对当前实现、正文和测试，禁止自动修改验收标准。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

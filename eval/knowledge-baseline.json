@@ -1,0 +1,146 @@
+[
+  {
+    "rule": "coupon.use",
+    "entry": "coupon.use",
+    "symbol": "examples/promo-engine/eligibility.go#Eligible",
+    "base": "knowledge/domains/coupon/base/eligibility.md",
+    "statement": "| 3 | 已过有效期 | 当前时间不早于结束时间（结束时刻本身已不可用） |",
+    "expression": "!now.Before(t.EndAt)",
+    "test": "examples/promo-engine/promo_test.go#TestEligible"
+  },
+  {
+    "rule": "coupon.stack",
+    "entry": "coupon.stack",
+    "symbol": "examples/promo-engine/stack.go#StackCoupons",
+    "base": "knowledge/domains/promotion/base/stacking.md",
+    "statement": "2. **互斥**：同一互斥组里的券只用第一张可用的；不同组、或不属于任何组的券可以叠加",
+    "expression": "(c.Template.Group != \"\" && used[c.Template.Group]) || Eligible(c, o, now) != OK",
+    "test": "examples/promo-engine/promo_test.go#TestStackCoupons"
+  },
+  {
+    "rule": "coupon.lock",
+    "entry": "coupon.lock",
+    "symbol": "examples/promo-engine/coupon.go#Lock",
+    "base": "knowledge/domains/coupon/base/lifecycle.md",
+    "statement": "- **锁券幂等**：同一订单重复锁同一张券直接成功，下单重试不会失败；真实系统要靠条件更新（只在状态为可用时才改为锁定）保证同样的语义",
+    "expression": "c.State == StateLocked && c.OrderID == orderID",
+    "test": "examples/promo-engine/promo_test.go#TestLockIsIdempotentAndOwned"
+  },
+  {
+    "rule": "coupon.transition",
+    "entry": "coupon.transition",
+    "symbol": "examples/promo-engine/coupon.go#Transition",
+    "base": "knowledge/domains/coupon/base/lifecycle.md",
+    "statement": "- **关键规则**：🔴 **退款只在券仍在有效期内时退回可用；已过期则直接作废**，退款不会让一张过期券复活",
+    "expression": "e == EventRefund && !now.Before(c.Template.EndAt)",
+    "test": "examples/promo-engine/promo_test.go#TestTransition"
+  },
+  {
+    "rule": "coupon.template",
+    "entry": "coupon.template",
+    "symbol": "examples/promo-engine/template.go#TransitionTemplate",
+    "base": "knowledge/domains/coupon/base/template-lifecycle.md",
+    "statement": "- **关键规则**：🔴 **创建人不能审批自己建的模版**，必须换一个人审批；**只有草稿能改内容**，审批过的模版要改就新建一个",
+    "expression": "e == TemplateApprove && actor == t.CreatedBy",
+    "test": "examples/promo-engine/template_test.go#TestTemplateLifecycle"
+  },
+  {
+    "rule": "coupon.edit",
+    "entry": "coupon.edit",
+    "symbol": "examples/promo-engine/template.go#Editable",
+    "base": "knowledge/domains/coupon/base/template-lifecycle.md",
+    "statement": "- **关键规则**：🔴 **创建人不能审批自己建的模版**，必须换一个人审批；**只有草稿能改内容**，审批过的模版要改就新建一个",
+    "expression": "return t.Status == TemplateDraft",
+    "test": "examples/promo-engine/template_test.go#TestEditableOnlyAsDraft"
+  },
+  {
+    "rule": "coupon.issue",
+    "entry": "coupon.issue",
+    "symbol": "examples/promo-engine/template.go#Issue",
+    "base": "knowledge/domains/coupon/base/template-lifecycle.md",
+    "statement": "- **发券幂等，一人一张**：按「模版 + 用户」扣发放数量，同一用户重试拿到的是同一张券，不会多扣；发完返回「已发完」，不会超发（扣减语义见 [库存与预算](../../promotion/base/stock-budget.md)）",
+    "expression": "!stock.Reserve(t.ID+\"/\"+user, 1)",
+    "test": "examples/promo-engine/template_test.go#TestIssue"
+  },
+  {
+    "rule": "gift.apply",
+    "entry": "gift.apply",
+    "symbol": "examples/promo-engine/gift.go#ApplyGift",
+    "base": "knowledge/domains/gift/base/rules.md",
+    "statement": "- **关键规则**：🔴 **赠品送完时订单照常成交，只是不送**；不会因为赠品没库存而下单失败",
+    "expression": "f.Stock != nil && !f.Stock.Reserve(o.ID+\"/\"+f.ID, 1)",
+    "test": "examples/promo-engine/promo_test.go#TestGift"
+  },
+  {
+    "rule": "addon.apply",
+    "entry": "addon.apply",
+    "symbol": "examples/promo-engine/addon.go#ApplyAddOn",
+    "base": "knowledge/domains/addon/base/rules.md",
+    "statement": "- 加购数量必须在 1 到限购数量之间",
+    "expression": "qty < 1 || qty > a.Limit",
+    "test": "examples/promo-engine/promo_test.go#TestAddOn"
+  },
+  {
+    "rule": "combo.expand",
+    "entry": "combo.expand",
+    "symbol": "examples/promo-engine/combo.go#ExpandCombo",
+    "base": "knowledge/domains/combo/base/pricing.md",
+    "statement": "- 套餐价不能高于各件原价之和",
+    "expression": "c.Price > regular",
+    "test": "examples/promo-engine/promo_test.go#TestExpandCombo"
+  },
+  {
+    "rule": "order.refund",
+    "entry": "order.refund",
+    "symbol": "examples/promo-engine/allocate.go#RefundAmount",
+    "base": "knowledge/domains/promotion/base/allocation-refund.md",
+    "statement": "- 部分退款退的是**实付**：该行金额减去它分到的优惠，再按退货件数占比计算，向下取整",
+    "expression": "return paid * qty / l.Qty",
+    "test": "examples/promo-engine/promo_test.go#TestRefundAmount"
+  },
+  {
+    "rule": "stock.reserve",
+    "entry": "stock.reserve",
+    "symbol": "examples/promo-engine/stock.go#Reserve@Stock",
+    "base": "knowledge/domains/promotion/base/stock-budget.md",
+    "statement": "- **关键规则**：🔴 **扣减是「剩余不足就整体失败」的条件扣减，且按业务键幂等**：同一个键重复扣只扣一次，重复归还只还一次",
+    "expression": "n <= 0 || s.left < n",
+    "test": "examples/promo-engine/promo_test.go#TestStockNeverOversells"
+  },
+  {
+    "rule": "stock.release",
+    "entry": "stock.release",
+    "symbol": "examples/promo-engine/stock.go#Release@Stock",
+    "base": "knowledge/domains/promotion/base/stock-budget.md",
+    "statement": "- **关键规则**：🔴 **扣减是「剩余不足就整体失败」的条件扣减，且按业务键幂等**：同一个键重复扣只扣一次，重复归还只还一次",
+    "expression": "n, ok := s.taken[key]",
+    "test": "examples/promo-engine/promo_test.go#TestStockNeverOversells"
+  },
+  {
+    "rule": "promotion.threshold",
+    "entry": "coupon.use",
+    "symbol": "examples/promo-engine/order.go#CountsForThreshold",
+    "base": "knowledge/domains/promotion/base/threshold.md",
+    "statement": "先核对订单行来源。只有买家直接加购的购物车行具有门槛资格，赠品、加价购和套餐拆分行都排除。活动还可进一步限制适用品类。",
+    "expression": "return l.Source == SourceCart",
+    "test": "examples/promo-engine/promo_test.go#TestEligible"
+  },
+  {
+    "rule": "promotion.allocate",
+    "entry": "combo.expand",
+    "symbol": "examples/promo-engine/allocate.go#Allocate",
+    "base": "knowledge/domains/promotion/base/allocation-refund.md",
+    "statement": "- **关键规则**：🔴 **分摊的余数（尾差）全部给权重最大的一行**，所以金额相同的行之间可能差一分钱；各行之和永远等于优惠总额",
+    "expression": "largest < 0 || w > weights[largest]",
+    "test": "examples/promo-engine/promo_test.go#TestAllocateAddsUpExactly"
+  },
+  {
+    "rule": "coupon.discount",
+    "entry": "coupon.stack",
+    "symbol": "examples/promo-engine/calc.go#CouponDiscount",
+    "base": "knowledge/domains/coupon/base/calculation.md",
+    "statement": "| 满减券 | 可计门槛的金额达到门槛时为面额，否则为 0 |",
+    "expression": "base >= t.Threshold",
+    "test": "examples/promo-engine/promo_test.go#TestCouponDiscount"
+  }
+]

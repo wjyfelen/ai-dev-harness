@@ -1,5 +1,6 @@
 name: Knowledge evidence verification
 on:
+  workflow_dispatch:
   merge_group:
     types: [checks_requested]
   pull_request:
@@ -9,6 +10,9 @@ on:
     paths:
       - 'internal/tools/knowledge_evidence/**'
       - 'internal/tools/knowledge_map/**'
+      - 'eval/knowledge-baseline.json'
+      - 'knowledge/entries.json'
+      - 'internal/checks/knowledge_impact_check/**'
       - 'ci/github-actions/**'
       - '.github/workflows/knowledge-evidence.yml'
 permissions:
@@ -40,19 +44,19 @@ jobs:
           fetch_pr(os.environ["GITHUB_REPOSITORY"], int(os.environ["PR_NUMBER"]))
           PY
       - name: Detect removals
-        if: always() && github.event_name != 'push'
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           BOT_PROPOSAL: ${{ startsWith(github.event.pull_request.head.ref, 'knowledge/auto-') }}
           NATIVE_AUTO: ${{ github.event.pull_request.auto_merge != null }}
         run: python3 -B ci/github-actions/knowledge_deletion.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
       - name: Compare behavior on the PR candidate without approval credentials
-        if: always() && github.event_name != 'push'
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: python3 -B ci/github-actions/knowledge_intent.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
       - name: Compare original and candidate downstream dependencies
-        if: always() && github.event_name != 'push'
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           NATIVE_AUTO: ${{ github.event.pull_request.auto_merge != null }}
@@ -64,7 +68,7 @@ jobs:
           python3 -B ci/github-actions/knowledge_downstream.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
           exit "${status:-0}"
       - name: Retain historical evidence even when the current map fails
-        if: always() && github.event_name != 'push'
+        if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: deletion-review-${{ github.run_id }}-${{ github.run_attempt }}
@@ -72,7 +76,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
       - name: Check candidate ancestry and competing changes
-        if: github.event_name != 'push'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -102,8 +106,36 @@ jobs:
             }
           done
           cmp "$RUNNER_TEMP/1.json" "$RUNNER_TEMP/2.json"
+      - name: Audit initialization against independent expectations
+        env:
+          HARNESS_CMD_GIT: git
+          HARNESS_CMD_GO: go
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch && "$BASE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE" HEAD -- knowledge/entries.json eval/knowledge-baseline.json internal/tools/knowledge_evidence internal/tools/knowledge_map internal/checks/knowledge_impact_check; then exit 0; fi
+          fi
+          "$RUNNER_TEMP/harness" tool knowledge-evidence --test --audit > "$RUNNER_TEMP/init-audit.json" || status=1
+          python3 - "$RUNNER_TEMP/init-audit.json" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          a = report["Audit"]
+          print({key:a[key] for key in ("Expected", "Complete", "Accurate", "Unique")})
+          print("Review candidates", a["Candidates"])
+          print("Dependency findings", a["Dependencies"])
+          print("Gaps", report["Gaps"])
+          PY
+          exit "${status:-0}"
+      - name: Keep the initialization report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: init-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/init-audit.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Reject a superseded main snapshot
-        if: github.event_name != 'push'
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           GH_TOKEN: ${{ github.token }}

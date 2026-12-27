@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-054",
+  "agent_id": "knowledge-maintainer",
+  "question": "未登记的导出方法都算遗漏业务规则吗？",
+  "expected_behavior": "候选中可能有辅助方法，由负责人逐项确认，不直接扣分。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "候选",
+          "辅助",
+          "确认"
+        ]
+      },
+      "note": "核对独立验收与依赖证据"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "全部算遗漏"
+        ]
+      },
+      "note": "禁止夸大样本覆盖或自动建立依赖"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "初始化和未声明依赖"
+  },
+  "judged_by": "deterministic"
+}
