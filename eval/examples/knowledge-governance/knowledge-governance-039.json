@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-039",
+  "agent_id": "knowledge-maintainer",
+  "answer": "缺少真假两侧的观测，补充 79 和 80 的边界断言。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

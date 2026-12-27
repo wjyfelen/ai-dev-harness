@@ -94,15 +94,25 @@ class ActualGoMatrix(unittest.TestCase):
         matrix.git("commit", "-qm", "fixture")
         return matrix.git("rev-parse", "HEAD").decode().strip()
 
-    def test_real_boundary(self):
+    def test_only_ninety_does_not_cover_boundary(self):
         self.code.write_text(self.code.read_text().replace("100", "80"))
         self.test.write_text(self.test.read_text().replace("if Use(90)", "if !Use(90)"))
+        report = intent.inspect(self.before, self.commit())
+        self.assertEqual(report["status"], "branch_or_boundary_gap")
+        probes = report["cells"]["new_new"]["probes"]["points"]
+        self.assertEqual(probes[0]["observed"], ["true"])
+        self.assertEqual([t["caught"] for t in probes[1]["trials"]], [False, False])
+
+    def test_real_boundary(self):
+        self.code.write_text(self.code.read_text().replace("100", "80"))
+        self.test.write_text(self.test.read_text().replace("if Use(90)", "if !Use(90) || Use(79) || !Use(80)"))
         after = self.commit()
         report = intent.inspect(self.before, after)
         self.assertEqual(report["status"], "behavior_candidate", report)
         self.assertEqual([c["state"] for c in report["cells"].values()],
                          ["pass", "test_failure", "test_failure", "pass"])
         self.assertIn("!Use(90)", report["test_diff"])
+        self.assertEqual(report["cells"]["new_new"]["probes"]["status"], "verified")
         self.assertEqual(report["prior"]["eval/cases/prior.json"]["expected_behavior"], "90 below threshold")
         self.assertTrue(report["manual"])
         approval = dict(before=self.before, after=after, tests=["demo/cart#TestUse"],

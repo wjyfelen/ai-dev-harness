@@ -82,11 +82,13 @@ flowchart TD
     X -->|是| Y["整份 L3：回查旧实现、单测、评测、依赖"]
     Y --> Z["模型仅建议，必须人工合入"]
     X -->|否| T0["对照旧断言与评测，交叉执行新旧测试"]
-    T0 --> TA["核验已合入 PR、需求或 Bug 和独立审核记录，保留人工登记"]
+    T0 --> TP["变更条件观测真假，整数门槛上下偏移复验"]
+    TP -->|观测不足| K
+    TP -->|通过或不适用| TA["核验已合入 PR、需求或 Bug 和独立审核记录，保留人工登记"]
     TA --> T1{"变更有区分用例且验收记录匹配？"}
     T1 -->|无相关变化| D
     T1 -->|证据不足| K
-    T1 -->|是| J["Harness 按 Git 版本提取 AST、入口链和测试结果，分配证据 ID"]
+    T1 -->|是| J["Harness 按 Git 版本提取 AST、跨包静态链、接口候选和测试结果，分配证据 ID"]
     J -->|存在缺口| K["告警并阻断，可选同步 GitHub Issue"] --> H
     J --> U{"同一函数有未审批的多份 Base？"}
     U -->|有，已启用裁决| V["模型比对全文与实现，程序校验引文和证据 ID"]
@@ -114,7 +116,7 @@ flowchart TD
     P -->|是| M["锁定提案 SHA 请求合入"]
 ```
 
-[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
+[新旧测试与业务意图](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [证据链与缺口治理设计](docs/decisions/002-knowledge-evidence.md) · [配置主干工作流](knowledge/INITIALIZE.md) · 默认仅生成报告。自动合入需显式开启，删除一律[人工合入](docs/decisions/005-manual-deletions.md)。其余详见[分级合入逻辑](docs/decisions/004-risk-based-merge.md)。
 
 ### 四类真源 + 评测：各管一件事
 

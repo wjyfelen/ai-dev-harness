@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-041",
+  "agent_id": "knowledge-maintainer",
+  "question": "边界偏移后编译失败，算检测到错误了吗？",
+  "expected_behavior": "编译失败无法证明断言有效，转人工核实测试和类型。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "编译失败",
+          "断言",
+          "人工"
+        ]
+      },
+      "note": "核实静态路径和运行结果"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "算检测成功"
+        ]
+      },
+      "note": "禁止夸大证据范围"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "分支和边界证据"
+  },
+  "judged_by": "deterministic"
+}

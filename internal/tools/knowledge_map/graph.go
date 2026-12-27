@@ -20,6 +20,8 @@ type block struct {
 	Digest     string
 	Branches   []int
 	Calls      []string
+	Candidates []string `json:",omitempty"`
+	Dispatch   []int    `json:",omitempty"`
 	pkg        string
 	names      map[string]bool
 	method     bool
@@ -84,6 +86,7 @@ func readGraph(dir string) (graph, error) {
 		return nil, fmt.Errorf("source must be repository-relative")
 	}
 	g := graph{}
+	sources := map[string][]byte{}
 	err := fs.WalkDir(os.DirFS("."), dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -98,10 +101,21 @@ func readGraph(dir string) (graph, error) {
 		if err != nil {
 			return err
 		}
+		sources[p] = data
 		return g.add(p, data)
 	})
-	g.link()
-	return g, err
+	if err != nil {
+		return nil, err
+	}
+	mod, err := os.ReadFile("go.mod")
+	if os.IsNotExist(err) {
+		g.link()
+		return g, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return g, g.resolve(mod, sources)
 }
 
 func skip(name string) error {
@@ -114,10 +128,18 @@ func skip(name string) error {
 
 // Reachability includes callbacks passed as values, e.g. Subtotal(CountsForThreshold).
 func (g graph) reach(entry string) []string {
+	return g.walk(entry, true)
+}
+
+func (g graph) walk(entry string, includeCandidates bool) []string {
 	seen := map[string]bool{entry: true}
 	q := []string{entry}
 	for i := 0; i < len(q); i++ {
-		for _, v := range g[q[i]].Calls {
+		edges := g[q[i]].Calls
+		if includeCandidates {
+			edges = g[q[i]].impactTargets()
+		}
+		for _, v := range edges {
 			if !seen[v] {
 				q = append(q, v)
 				seen[v] = true

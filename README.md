@@ -84,7 +84,9 @@ flowchart TD
     X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
     Y --> Z["Advice only. A human must merge"]
     X -->|No| T0["Read prior expectations and run the four test combinations"]
-    T0 --> TA["Check merged PR, issue and independent approval or manual record"]
+    T0 --> TP["Probe changed decisions and test adjacent integer thresholds"]
+    TP -->|Evidence gap| K
+    TP -->|Passed or outside scope| TA["Check merged PR, issue and independent approval or manual record"]
     TA --> T1{"Discriminating tests and matching acceptance record?"}
     T1 -->|Out of scope| D
     T1 -->|Insufficient evidence| K
@@ -116,7 +118,7 @@ flowchart TD
     P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
+[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [ADR 008](docs/decisions/008-reviewed-intent.md) · [ADR 009](docs/decisions/009-branch-evidence.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

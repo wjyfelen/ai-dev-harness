@@ -18,6 +18,9 @@ def compare(cells, changed_tests):
         return "cross_unverified"
     if any(cells[key]["uncovered"] for key in ("old_old", "new_new")):
         return "coverage_gap"
+    probes = cells["new_new"].get("probes", {})
+    if probes and probes["status"] not in ("verified", "not_applicable"):
+        return "branch_or_boundary_gap"
     for cross, reference in (("old_new", "new_new"), ("new_old", "old_old")):
         cell = cells[cross]
         if any(cells[reference]["tests"].get(t) != "pass" for t in cell["failed"]):
@@ -186,6 +189,9 @@ def main(before, after, folder):
                 print(f"- Reviewed PR #{source['pr']} · review {source['review']}", file=out)
             if report.get("intent_gap"):
                 print("- Approval gap · " + report["intent_gap"], file=out)
+            probes = report["cells"].get("new_new", {}).get("probes")
+            if probes:
+                print("- Branch and boundary checks · " + probes["status"], file=out)
             for name, cell in report["cells"].items():
                 print("- " + name + " (code / tests) · " + cell["state"], file=out)
 
