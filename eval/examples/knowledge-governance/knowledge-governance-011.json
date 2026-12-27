@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-011",
+  "agent_id": "knowledge-maintainer",
+  "answer": "属于 L2。确认上限授权、严格主干保护和候选检查通过，再锁定提交合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

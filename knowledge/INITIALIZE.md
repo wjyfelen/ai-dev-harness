@@ -110,7 +110,7 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 
 ## 5. GitHub 主干推送
 
-[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR，工作流不会自动合入正式知识。
+[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR。自动合入需另行启用分级策略。
 
 在 Actions 的 Knowledge impact on main 查看摘要。下载保留 14 天的 knowledge-impact 产物，按 event.txt 核对提交范围，再读 knowledge-update.json 的 Recheck 和下游清单。覆盖、引用、锚点或断链检查失败会标红，已生成的报告仍尝试上传。首次创建主干或旧提交不可达时全量分析当前文件，历史删除需人工复核。推送后检查无法阻止已经完成的合并。
 
@@ -136,10 +136,14 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 
 详细取舍见 [ADR 002](../docs/decisions/002-knowledge-evidence.md)。主干采集自动执行映射到 Base 的 Go 测试包。需信任仓库代码并在隔离运行器执行。覆盖报告、证据链和模型阻断标记随 Actions 产物保留 14 天，长期核验可按提交重新生成。
 
-启用 KNOWLEDGE_PROPOSE 后先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
+启用 KNOWLEDGE_PROPOSE 后对未命中固定模板的变更先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的对象、范围、条件、前后结果、单位、替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
 
 要跟踪未解决缺口，启用仓库 Issues，允许工作流使用 issues: write，设置 Actions 变量 KNOWLEDGE_GAP_ISSUES=true。默认关闭。同步只操作带专属标记的机器人 Issue，按当前主干串行去重。检查完整通过且无缺口才自动关闭快照类告警。历史实现缺失和模型分歧需手工确认。即使不开启同步，仍须检查 Actions 摘要及 evidence.json。
 
 ### 合入前复验
 
 同主题可同时存在多份 PR。按[并发治理与保护设置](../docs/decisions/003-concurrent-proposals.md)为 main 开启严格必需检查 evidence。推送后的检查负责发现缺口，合入前的检查负责重新验证候选结果。GitHub 自动提案若没有触发 PR 检查，必须先由有权限的用户更新分支触发复验，不得跳过必需检查。
+
+### 分级合入
+
+按[分级合入逻辑与部署步骤](../docs/decisions/004-risk-based-merge.md)配置。仅设置 KNOWLEDGE_PROPOSE 时仍然创建草稿。按需在知识仓登记固定小时模板，发布任务另需 KNOWLEDGE_PR_TOKEN、严格必需检查 evidence 和 KNOWLEDGE_AUTO_MAX。先试行 L1，确认实际运行效果后再选择 L2。L3 永不自动合入。风险明细在 risk.json，主干校验已经失败时先检查 evidence.json。

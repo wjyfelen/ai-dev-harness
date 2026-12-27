@@ -85,9 +85,10 @@ flowchart TD
     U -->|No| C{"Checks pass and proposals enabled?"}
     C -->|Disabled or no source changes| D["Report only"]
     C -->|Failed checks| H["Manual investigation"]
-    C -->|Incremental changes| E["Draft Base text with evidence IDs"]
+    C -->|Reproduce fixed template| G
+    C -->|Other incremental changes| E["Draft Base text with evidence IDs"]
     C -->|Same evidence, separate context| R["Derive an independent correction"]
-    R --> T{"Check original text, citation IDs and numbers"}
+    R --> T{"Compare rule fields, text, IDs and numbers"}
     E --> T
     T -->|Disagree| K
     T -->|Agree| F{"Check semantics and omissions"}
@@ -95,10 +96,14 @@ flowchart TD
     F -->|Rejected or uncertain| K
     F -->|Approved| G{"Rerun tests, recompute IDs and verify main"}
     G -->|Failed| H
-    G -->|Passed| I["Open draft PR for human review"]
+    G -->|Passed| I{"Highest risk across the PR"}
+    I -->|L3 or disabled| H
+    I -->|L1 or reviewed L2| P{"Within ceiling, protected and verified?"}
+    P -->|No| H
+    P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
+[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

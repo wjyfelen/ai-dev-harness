@@ -22,6 +22,8 @@ class ProposalTest(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text("---\ntype: base\nstatus: OFFICIAL\n---\nOnly carts count.\n")
         self.edit = dict(path=self.name, old="Only carts count.", new="Only paid carts count.")
+        self.edit["claim"] = dict(subject="cart", scope="order", condition="paid",
+                                  before="cart", after="paid cart", unit="none")
         self.edit["evidence"] = ["old", "new", "test"]
         facts = {k: dict(Revision=v, Document=self.name, Symbol="order.go#Apply",
                          Kind="test" if k == "test" else "function", Text="pass" if k == "test" else k)
@@ -66,8 +68,14 @@ class ProposalTest(unittest.TestCase):
             self.assertTrue((self.folder / "manual.json").exists())
             self.assertFalse((self.folder / "approved.json").exists())
 
+    def test_condition_disagreement(self):
+        other = dict(self.edit, claim=dict(self.edit["claim"], condition="unpaid"))
+        with self.assertRaisesRegex(ValueError, "differ"):
+            self.propose([self.edit], "approve", [other])
+
     def test_approval(self):
         self.assertEqual(self.propose([self.edit], "approve"), ["blind", "draft", "review"])
+        self.assertEqual(json.loads((self.folder / "risk.json").read_text())["level"], "L2")
         self.assertEqual(Path("output").read_text(), "approved=true\n")
         with self.assertRaisesRegex(ValueError, "Stale"):
             pr.apply(self.folder, "before", "newer")

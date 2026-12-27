@@ -1,4 +1,6 @@
 """Draft, independently review, then publish narrow Base edits from a main push."""
+import knowledge_automerge as auto
+import knowledge_risk as risk
 import hashlib
 import json
 import os
@@ -55,8 +57,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def ask(role, data):
     if role in ("draft", "blind"):
-        instruction = ('Update only existing authoritative rules changed by the diff. Return '
-                       '{"edits":[{"path":"...","old":"unique verbatim body text","new":"replacement","evidence":["E-..."]}]}. '
+        instruction = ('Update only editable_paths where a rule changed. Return '
+                       '{"edits":[{"path":"...","old":"unique verbatim body text","new":"replacement","evidence":["E-..."],'
+                       '"claim":{"subject":"...","scope":"...","condition":"...","before":"...",'
+                       '"after":"...","unit":"..."}}]}. Use short canonical terms in the document language. '
+                       'For dimensionless rules use "none" as unit. Escalate unknown units or conditions. '
+                       'Do not claim evidence beyond the supplied facts. '
                        'Cite supplied IDs for the changed function before AND after, plus a passing test '
                        'of that document. Never invent IDs, source locations, versions or test outcomes. '
                        'Use {"edits":[]} for no change. For insufficient evidence, new rules, deletion or '
@@ -121,7 +127,9 @@ def validate(edits, bundle, paths, before, after):
     require(bundle["Before"] == before and not bundle["Gaps"], "Incomplete or stale evidence")
     facts = select_facts(bundle, paths, after)
     for edit in edits:
-        require(set(edit) == {"path", "old", "new", "evidence"}, "Unexpected edit fields")
+        require(set(edit) - {"claim"} == {"path", "old", "new", "evidence"}, "Unexpected edit fields")
+        if "claim" in edit:
+            risk.claim_key(edit["claim"])
         refs = edit["evidence"]
         require(isinstance(refs, list) and 3 <= len(refs) <= 40, "Missing citations")
         pairs = {}
@@ -141,7 +149,7 @@ def validate(edits, bundle, paths, before, after):
 
 def signature(edits):
     # Wording can differ. The replaced rule, numeric values and references must match.
-    return sorted((e["path"], e["old"], sorted(set(e["evidence"])),
+    return sorted((e["path"], e["old"], sorted(set(e["evidence"])), risk.claim_key(e["claim"]),
                    re.findall(r"-?\d+(?:\.\d+)?", e["new"])) for e in edits)
 
 
@@ -149,6 +157,7 @@ def prepare(folder, before, after):
     try:
         return propose(folder, before, after)
     except Exception as exc:
+        (folder / "risk.json").write_text(json.dumps({"level": "L3", "reason": type(exc).__name__}))
         (folder / "manual.json").write_text(json.dumps({"after": after, "error": type(exc).__name__}))
         print("::warning::Knowledge proposal blocked. Check evidence, independent findings and model settings.")
         raise
@@ -164,25 +173,54 @@ def propose(folder, before, after):
     bundle = json.loads((folder / "evidence.json").read_text())
     data["facts"] = validate([], bundle, plan["Recheck"], before, after)
     data["before"], data["after"] = before, after
+    expected = risk.fixed_edits(bundle, plan["Recheck"], risk.policy())
+    if expected:
+        require(not cmd("git", "diff", "--name-only", before, after, "--", "knowledge/merge-rules.json"),
+                "Policy changes require a separate review")
+    fixed = list(expected.values())
+    pending = set(plan["Recheck"]) - set(expected)
+    if fixed:
+        render(fixed, plan["Recheck"])
+        validate(fixed, bundle, plan["Recheck"], before, after)
+    if pending:
+        data["editable_paths"] = sorted(pending)
+        edits, independent, verdict = review_models(data, pending, bundle, before, after)
+    else:
+        edits, independent, verdict = [], [], None
+    all_edits = fixed + edits
+    if not all_edits:
+        return
+    decision = risk.classify(all_edits, expected, bundle, plan, bool(verdict))
+    if decision["level"] == "L3":
+        (folder / "manual.json").write_text(json.dumps({"after": after, "error": decision["reason"]}))
+        print("::warning::L3 knowledge proposal requires manual review.")
+    if os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+            print("Knowledge PR risk level: " + decision["level"], file=out)
+    (folder / "risk.json").write_text(json.dumps(decision, ensure_ascii=False))
+    proposal = dict(before=before, after=after, edits=all_edits, independent=independent,
+                    verdict=verdict, level=decision["level"])
+    (folder / "approved.json").write_text(json.dumps(proposal, ensure_ascii=False))
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        print("approved=true", file=out)
+
+
+def review_models(data, paths, bundle, before, after):
     # Separate requests. Neither receives the other's output or conversation history.
     blind = ask("blind", data)
     draft = ask("draft", data)
     require(set(blind) == {"edits"}, "Independent reviewer requires escalation")
-    render(blind["edits"], plan["Recheck"])
-    validate(blind["edits"], bundle, plan["Recheck"], before, after)
+    render(blind["edits"], paths)
+    validate(blind["edits"], bundle, paths, before, after)
     require(set(draft) == {"edits"}, "Draft requires human review")
     edits = draft["edits"]
-    render(edits, plan["Recheck"])
-    validate(edits, bundle, plan["Recheck"], before, after)
+    render(edits, paths)
+    validate(edits, bundle, paths, before, after)
     require(signature(edits) == signature(blind["edits"]), "Independent conclusions differ")
     verdict = ask("review", dict(data, edits=edits, independent=blind["edits"]))
     require(set(verdict) == {"decision", "reason"} and verdict.get("decision") == "approve" and isinstance(verdict.get("reason"), str)
             and verdict["reason"].strip(), "Review not approved; domain owner required")
-    if edits:
-        (folder / "approved.json").write_text(json.dumps({"before": before, "after": after,
-                                                         "edits": edits}, ensure_ascii=False))
-        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            print("approved=true", file=out)
+    return edits, blind["edits"], verdict
 
 
 def apply(folder, before, after):
@@ -192,6 +230,23 @@ def apply(folder, before, after):
     plan = json.loads(cmd(binary, "tool", "knowledge-map", "changes", before))
     bundle = json.loads(cmd(binary, "tool", "knowledge-evidence", before, "--test"))
     validate(proposal["edits"], bundle, plan["Recheck"], before, after)
+    expected = risk.fixed_edits(bundle, plan["Recheck"], risk.policy())
+    if expected:
+        require(not cmd("git", "diff", "--name-only", before, after, "--", "knowledge/merge-rules.json"),
+                "Policy changes require a separate review")
+    model_edits = [e for e in proposal["edits"] if e["path"] not in expected]
+    fixed = [e for e in proposal["edits"] if e["path"] in expected]
+    require(len(fixed) == len(expected) and all(e == expected.get(e["path"]) for e in fixed),
+            "Fixed changes differ from program output")
+    independent = proposal["independent"]
+    validate(independent, bundle, plan["Recheck"], before, after)
+    require(signature(model_edits) == signature(independent), "Independent results changed")
+    verdict = proposal["verdict"]
+    reviewed = (isinstance(verdict, dict) and verdict.get("decision") == "approve"
+                and isinstance(verdict.get("reason"), str) and bool(verdict["reason"].strip()))
+    require(not model_edits or reviewed, "No verified review")
+    decision = risk.classify(proposal["edits"], expected, bundle, plan, reviewed)
+    require(decision["level"] == proposal["level"], "Risk changed during validation")
     files = render(proposal["edits"], plan["Recheck"])
     require(files, "No changes to apply")
     for name, content in files.items():
@@ -222,12 +277,16 @@ def publish(before, after):
     tree = cmd("git", "write-tree")
     title = "docs(knowledge): align Base with " + after[:12]
     proposal = Path(os.environ["RUNNER_TEMP"]) / "knowledge-report" / "approved.json"
-    refs = sorted({key for edit in json.loads(proposal.read_text())["edits"] for key in edit["evidence"]})
-    body = ("Evidence IDs (evidence.json): " + ", ".join(refs) + "\n\n"
+    data = json.loads(proposal.read_text())
+    level = data.get("level", "L3")
+    enabled = risk.eligible(level, os.getenv("KNOWLEDGE_AUTO_MAX")) and auto.protected()
+    refs = sorted({key for edit in data["edits"] for key in edit["evidence"]})
+    body = ("Risk: " + level + (" (eligible pending verification)" if enabled else " (manual review)") +
+            "\n\nEvidence IDs (evidence.json): " + ", ".join(refs) + "\n\n"
             "Source change: " + before + " → " + after + "\n\n"
             "Why: the implementation changed. Align the affected rule descriptions with the new code.\n\n"
             "Scope: " + ", ".join(paths) + "\n\n"
-            "Checks: independent model review, mapping, evidence, references, schema, links, "
+            "Checks: risk policy, mapping, evidence, references, schema, links, "
             "tables, local paths and secret scan. Verify business semantics and downstream steps before merging.\n\n"
             "Run: https://github.com/" + repo + "/actions/runs/" + os.environ["GITHUB_RUN_ID"])
     remote = cmd("gh", "api", "--method", "GET", "repos/" + repo + "/git/matching-refs/heads/" + branch,
@@ -242,8 +301,19 @@ def publish(before, after):
             "commit", "-m", title, "-m", body)
         cmd("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
             "push", "--force-with-lease=refs/heads/" + branch + ":", "origin", "HEAD:refs/heads/" + branch)
-    print(cmd("gh", "pr", "create", "--draft", "--repo", repo, "--base", "main",
-              "--head", branch, "--title", title, "--body", body))
+    args = ["gh", "pr", "create", "--repo", repo, "--base", "main",
+            "--head", branch, "--title", title, "--body", body]
+    if not enabled:
+        print("Automatic merge disabled by risk ceiling or missing strict protection. Opening draft.")
+        print(cmd(*args[:3], "--draft", *args[3:]))
+        return
+    head_sha = remote or cmd("git", "rev-parse", "HEAD")
+    # The publisher token triggers the pull_request workflow. Only the standard
+    # job token attempts the merge and it cannot bypass branch protection.
+    env = dict(os.environ, GH_TOKEN=os.environ["KNOWLEDGE_PR_TOKEN"])
+    url = subprocess.check_output(args, env=env, text=True).strip()
+    print(url)
+    auto.finish(url, after, head_sha)
 
 
 if __name__ == "__main__":

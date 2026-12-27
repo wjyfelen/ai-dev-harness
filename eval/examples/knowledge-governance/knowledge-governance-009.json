@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-009",
+  "agent_id": "knowledge-maintainer",
+  "answer": "整份按最高风险 L2 处理。超出上限，保留草稿，不能拆分抢先合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -98,3 +98,5 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 每次改动评估是否改变预期行为、证据、工具调用或异常分支。有影响时连同方案、实现、评测题与断言一起提交。新增题目先验证错误答案能被拦下。变更既有基线需说明业务依据和差异，不能用重录基线消除退化。
 
 第六、七题依据[并发提案决策](../docs/decisions/003-concurrent-proposals.md)，覆盖同主题并行、主干前移和无文本冲突的过期提案。
+
+治理题 008 至 012 依据[分级合入决策](../docs/decisions/004-risk-based-merge.md)，分别覆盖固定小时模板、整份 PR 最高风险、业务条件冲突、L2 放行前提及主干前移。

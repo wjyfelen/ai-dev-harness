@@ -79,8 +79,9 @@ jobs:
     needs: knowledge-update
     if: needs.knowledge-update.outputs.approved == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
+      actions: read
       contents: write
       pull-requests: write
     env:
@@ -108,8 +109,10 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
           python3 -B ci/github-actions/knowledge_pr.py apply
-      - name: Open draft PR without merging
+      - name: Publish according to verified risk and branch protection
         env:
+          KNOWLEDGE_AUTO_MAX: ${{ vars.KNOWLEDGE_AUTO_MAX }}
+          KNOWLEDGE_PR_TOKEN: ${{ secrets.KNOWLEDGE_PR_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -B ci/github-actions/knowledge_pr.py publish
 
