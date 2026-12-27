@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-025",
+  "agent_id": "knowledge-maintainer",
+  "answer": "回查旧树的依赖和原步骤，核实退役依据与回归测试，删除仍须人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

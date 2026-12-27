@@ -104,3 +104,5 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 治理题 013 至 018 依据[删除人工合入决策](../docs/decisions/005-manual-deletions.md)，覆盖函数内联、混合 PR、原实现与测试同时消失、单测断言删除、Base 合并和基线删项。
 
 治理题 019 至 024 对应[新旧测试与业务意图](../docs/decisions/006-test-first-intent.md)，覆盖同步修改、编译不兼容、单点与区间、测试放宽、过期确认和覆盖缺口。真实 Go 测试矩阵另见[交叉验证测试](../ci/github-actions/test_knowledge_intent.py)。
+
+治理题 025 至 030 对应[下游联动](../docs/decisions/007-downstream-review.md)，覆盖同时删除、间接依赖、工具边界、旧文残留、跨版本误判与人工合入。

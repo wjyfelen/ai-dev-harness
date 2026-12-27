@@ -77,6 +77,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
+    B --> DS["Compare both graphs for FAQ, Skill, scenario and derived Base impacts"]
+    DS -->|Broken reference| K
+    DS -->|Affected| DR["List changes and replay steps. Draft only, L3"] --> Z
     B --> X{"Removal, migration or unknown history?"}
     X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
     Y --> Z["Advice only. A human must merge"]
@@ -479,7 +482,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # r
 | `deny-words-check` | Words from the out-of-repo list must not appear in this repo (`HARNESS_DENY_WORDS_FILE`) |
 | `local-path-check` | Hard-coded local paths (absolute home paths + optional `.local-path-deny`) |
 | `frontmatter-schema-check` | List items in knowledge-entry frontmatter sit under list-typed keys |
-| `knowledge-impact-check` | Report affected Skills, scenario tools and FAQs. Reject broken or non-official Base references. [knowledge_refs](knowledge/README.md) |
+| `knowledge-impact-check` | Report affected Skills, scenario tools and FAQs. Reject broken or non-official Base references. [knowledge_refs](knowledge/README.md) · [ADR 007](docs/decisions/007-downstream-review.md) |
 | `knowledge-anchor-check` | Every `code:` / `test:` evidence anchor in an OFFICIAL knowledge entry points to a file and symbol that exist; each OFFICIAL entry has at least one such anchor |
 | `diagram-check` | `flow-*.md` / `state-*.md` must include a mermaid diagram |
 | `prose-length-check` | A single `<p>` in public HTML pages must not exceed 220 characters |

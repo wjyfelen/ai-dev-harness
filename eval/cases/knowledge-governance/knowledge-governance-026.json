@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-026",
+  "agent_id": "knowledge-maintainer",
+  "question": "FAQ 通过资格规则间接依赖门槛，门槛改变要检查哪些内容？",
+  "expected_behavior": "沿反向依赖检查派生 Base 和 FAQ，核对示例与回答条件并回放问答评测。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "反向依赖",
+          "Base",
+          "FAQ",
+          "评测"
+        ]
+      },
+      "note": "识别下游影响和复核要求"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "只检查直接依赖"
+        ]
+      },
+      "note": "禁止绕过下游复核"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "下游联动"
+  },
+  "judged_by": "deterministic"
+}

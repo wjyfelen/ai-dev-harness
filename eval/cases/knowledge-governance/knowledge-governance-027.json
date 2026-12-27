@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-027",
+  "agent_id": "knowledge-maintainer",
+  "question": "场景工具依赖的规则改变，是否同步改原子工具？",
+  "expected_behavior": "先核对场景工具的参数、调用顺序和异常分支并回放场景，不自动改原子工具和通用检查。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "参数",
+          "调用顺序",
+          "回放",
+          "不自动改"
+        ]
+      },
+      "note": "识别下游影响和复核要求"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "必须修改原子工具"
+        ]
+      },
+      "note": "禁止绕过下游复核"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "下游联动"
+  },
+  "judged_by": "deterministic"
+}

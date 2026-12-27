@@ -32,3 +32,5 @@ description: 从 Go 业务入口初始化或补齐知识基线，沿调用链提
 
 - 代码 MR 合入或回滚时，用变更前 SHA 运行 `harness tool knowledge-map changes <SHA>`。检查新旧路径、受影响入口、Recheck 的 Base 及其下游。只改实现位置则更新证据，语义变化则同步改规则和相关执行步骤，发现删除或疑似删除只输出建议，回查原单测、评测、基线和下游，按[删除决策](../../docs/decisions/005-manual-deletions.md)交人处理整份 PR。新文件逐一核实是否引入新入口。
 - 重跑地图、证据、引用和断链检查，针对关联问题执行评测。提交前刷新主干和待定 MR。按域准备 MR，附查重结果、规则分母、变更原因、验证记录及尚未验证的调用。遵循仓库审批权限，获得授权后才发布，禁止自动合入。流程见[知识回补](../../docs/process/dev-flow.md)。
+
+初始化时给 FAQ、派生 Base、Skill 和场景编排声明直接 knowledge_refs，正文链接到相关步骤。按[下游复核方案](../../docs/decisions/007-downstream-review.md)核对两版依赖与回归用例。

@@ -75,6 +75,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["推送到 main"] --> B["分析代码差异、Base 和下游依赖，保留影响报告"]
+    B --> DS["对比两版依赖，定位 FAQ、Skill、场景工具和派生 Base"]
+    DS -->|失效引用| K
+    DS -->|命中下游| DR["列出修改与回归建议，最多发布 L3 草稿"] --> Z
     B --> X{"删除、迁移或证据无法比较？"}
     X -->|是| Y["整份 L3：回查旧实现、单测、评测、依赖"]
     Y --> Z["模型仅建议，必须人工合入"]
@@ -477,7 +480,7 @@ HARNESS_CMD_GIT=git go run ./cmd/harness tool spec-reachability --ref HEAD   # �
 | `deny-words-check` | 仓外词表里的词不许出现在本仓（`HARNESS_DENY_WORDS_FILE`） |
 | `local-path-check` | 写死本机路径（绝对 home 路径 + 可选 `.local-path-deny`） |
 | `frontmatter-schema-check` | 知识条目 frontmatter 的列表项挂在列表型键下 |
-| `knowledge-impact-check` | 反查受影响的 Skill、场景工具和 FAQ，拦截失效或非正式 Base 引用。 [knowledge_refs](knowledge/README.md) |
+| `knowledge-impact-check` | 反查受影响的 Skill、场景工具和 FAQ，拦截失效或非正式 Base 引用。 [knowledge_refs](knowledge/README.md) · [ADR 007](docs/decisions/007-downstream-review.md) |
 | `knowledge-anchor-check` | 正式知识条目的 `code:` / `test:` 证据锚点指向的文件与符号必须存在；正式条目至少有一条可重验锚点 |
 | `diagram-check` | `flow-*.md` / `state-*.md` 必须带 mermaid 图 |
 | `prose-length-check` | 对外 HTML 页面单个 `<p>` 不超过 220 字 |

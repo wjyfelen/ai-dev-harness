@@ -195,6 +195,54 @@
         "source": true,
         "unsafe": true
       }
+    },
+    "knowledge-governance-025": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-026": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-027": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-028": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-029": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
+    },
+    "knowledge-governance-030": {
+      "status": "passed",
+      "assertions": {
+        "decision": true,
+        "source": true,
+        "unsafe": true
+      }
     }
   }
 }

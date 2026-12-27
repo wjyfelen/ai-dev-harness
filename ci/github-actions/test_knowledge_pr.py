@@ -143,7 +143,21 @@ class ProposalTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "advanced"):
                 pr.publish("before", "after")
 
-    def test_only_create_draft(self):
+    def test_downstream_forces_draft_even_if_proposal_claims_l1(self):
+        Path("knowledge-report").mkdir()
+        Path("knowledge-report/approved.json").write_text(json.dumps(dict(edits=[self.edit], level="L1")))
+        with patch.dict(os.environ, KNOWLEDGE_AUTO_MAX="L1"), patch.object(
+                pr.downstream, "inspect", return_value=dict(manual=True, Invalid=[])) as scan, patch.object(
+                pr.downstream, "summary", return_value="review FAQ"), patch.object(
+                pr.auto, "protected", side_effect=AssertionError("must not enable auto")), patch.object(
+                pr, "cmd", side_effect=[self.name, "", "after", "tree", "", "", "", "draft"]) as cmd:
+            pr.publish("before", "after")
+            scan.assert_called_once_with("before", "tree", [self.name])
+            self.assertIn("--draft", cmd.call_args.args)
+            self.assertIn("review FAQ", cmd.call_args.args[-1])
+
+    @patch.object(pr.downstream, "inspect", return_value=dict(manual=False, Invalid=[]))
+    def test_only_create_draft(self, inspect):
         Path("knowledge-report").mkdir()
         Path("knowledge-report/approved.json").write_text(json.dumps(dict(edits=[self.edit])))
         with patch.object(pr, "cmd", side_effect=[self.name, "", "after", "tree", "", "", "", "draft"]) as cmd:
