@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-030",
+  "agent_id": "knowledge-maintainer",
+  "answer": "文件修改无法证明语义一致。命中下游仍为 L3，核对步骤和停止条件，人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

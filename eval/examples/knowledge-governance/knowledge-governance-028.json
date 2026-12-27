@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-028",
+  "agent_id": "knowledge-maintainer",
+  "answer": "旧文匹配仅为线索。核实适用范围后改用正式引用，回放边界用例，不能自动改数字。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

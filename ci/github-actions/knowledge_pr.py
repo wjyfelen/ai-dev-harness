@@ -1,5 +1,6 @@
 """Draft, independently review, then publish narrow Base edits from a main push."""
 import knowledge_automerge as auto
+import knowledge_downstream as downstream
 import knowledge_risk as risk
 import knowledge_deletion as deletion
 import knowledge_intent as intent
@@ -299,6 +300,10 @@ def publish(before, after):
     proposal = Path(os.environ["RUNNER_TEMP"]) / "knowledge-report" / "approved.json"
     data = json.loads(proposal.read_text())
     level = data.get("level", "L3")
+    impact = downstream.inspect(before, tree, paths)
+    require(not impact["Invalid"], "Broken downstream references")
+    if impact["manual"]:
+        level = "L3"
     enabled = risk.eligible(level, os.getenv("KNOWLEDGE_AUTO_MAX")) and auto.protected()
     refs = sorted({key for edit in data["edits"] for key in edit["evidence"]})
     body = ("Risk: " + level + (" (eligible pending verification)" if enabled else " (manual review)") +
@@ -309,6 +314,8 @@ def publish(before, after):
             "Checks: risk policy, mapping, evidence, references, schema, links, "
             "tables, local paths and secret scan. Verify business semantics and downstream steps before merging.\n\n"
             "Run: https://github.com/" + repo + "/actions/runs/" + os.environ["GITHUB_RUN_ID"])
+    if impact["manual"]:
+        body += "\n\n" + downstream.summary(impact)
     remote = cmd("gh", "api", "--method", "GET", "repos/" + repo + "/git/matching-refs/heads/" + branch,
                  "--jq", '.[] | select(.ref == "refs/heads/' + branch + '") | .object.sha')
     if remote:

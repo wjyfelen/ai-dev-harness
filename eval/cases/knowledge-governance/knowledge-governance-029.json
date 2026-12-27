@@ -1,0 +1,45 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-029",
+  "agent_id": "knowledge-maintainer",
+  "question": "新旧版本各自存在一半依赖链，能否拼接推断影响？",
+  "expected_behavior": "分开遍历两版依赖图，再取影响结果并集，避免跨版本拼接虚假链路。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "分开",
+          "并集",
+          "跨版本"
+        ]
+      },
+      "note": "识别下游影响和复核要求"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "直接拼接"
+        ]
+      },
+      "note": "禁止绕过下游复核"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "下游联动"
+  },
+  "judged_by": "deterministic"
+}

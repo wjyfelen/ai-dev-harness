@@ -35,6 +35,14 @@ class GapTests(unittest.TestCase):
         with patch.object(gaps, "api", self.api):
             gaps.sync(self.root, after or self.head)
 
+    def test_downstream_with_deletion(self):
+        (self.root / "deletion.json").write_text('{"manual":true}')
+        (self.root / "downstream.json").write_text('{"manual":true,"Tasks":[{}]}')
+        self.run_sync([])
+        self.run_sync([])
+        self.assertEqual(len(self.items), 2)
+        self.assertTrue(any("下游联动" in item["body"] for item in self.items))
+
     def test_lifecycle(self):
         self.run_sync(["TEST_FAIL cart TestCart"])
         self.run_sync(["TEST_SKIP cart TestCart"])

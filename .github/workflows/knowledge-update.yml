@@ -44,6 +44,12 @@ jobs:
           HARNESS_CMD_GIT: git
           HARNESS_CMD_GO: go
         run: bash ci/github-actions/knowledge-update.sh
+      - name: Collect old and current downstream tasks even on evidence failure
+        if: "!cancelled()"
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: python3 -B ci/github-actions/knowledge_downstream.py "$BEFORE" "$AFTER" "$RUNNER_TEMP/knowledge-report"
       - name: Suggest follow-up for removed evidence without proposing a patch
         if: "!cancelled() && steps.deletion.outputs.manual == 'true' && vars.KNOWLEDGE_DELETION_ADVICE == 'true'"
         env:
@@ -130,10 +136,12 @@ jobs:
           HARNESS_CMD_GO: go
         run: |
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
+          go build -o "$RUNNER_TEMP/downstream-scanner" ./ci/github-actions/downstream
           go build -o "$RUNNER_TEMP/deletion-scanner" ./ci/github-actions/deletion
           DELETION_SCANNER="$RUNNER_TEMP/deletion-scanner" python3 -B ci/github-actions/knowledge_pr.py apply
       - name: Publish according to verified risk and branch protection
         env:
+          DOWNSTREAM_SCANNER: ${{ runner.temp }}/downstream-scanner
           DELETION_SCANNER: ${{ runner.temp }}/deletion-scanner
           KNOWLEDGE_AUTO_MAX: ${{ vars.KNOWLEDGE_AUTO_MAX }}
           KNOWLEDGE_PR_TOKEN: ${{ secrets.KNOWLEDGE_PR_TOKEN }}

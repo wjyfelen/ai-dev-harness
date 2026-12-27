@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-027",
+  "agent_id": "knowledge-maintainer",
+  "answer": "先核对场景工具的参数、调用顺序和异常分支并回放场景，不自动改原子工具和通用检查。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

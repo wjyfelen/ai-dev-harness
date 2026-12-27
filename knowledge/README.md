@@ -71,3 +71,15 @@ knowledge_refs:
 - MR 中运行 `harness check knowledge-impact-check . <基线提交SHA>`，需配置 Git。按基线与当前工作树差异列出 REVIEW，基线为空或全零时列出全部。检查始终扫描所有声明。
 - INVALID 表示目标已删除、路径失效、引用自身或目标不是正式 Base，检查失败。迁移时同步改引用，退役时核对相关步骤并修改或撤销流程。
 - REVIEW 只提示复核，不会自动改写流程。报告基于当前快照，无法发现同时被移除的声明、未声明的自然语言依赖或其他仓库中的消费者。评审时一并核对删除前的依赖和本次 Diff。
+
+### GitHub 下游联动
+
+上述单树检查之外，GitHub 工作流还会对照两版依赖，见[下游复核方案](../docs/decisions/007-downstream-review.md)。本地复现时在仓根执行以下命令，两个版本均需完整 Git SHA。
+
+```sh
+report=$(mktemp -d)
+python3 -B ci/github-actions/knowledge_downstream.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "$report"
+cat "$report/downstream.json"
+```
+
+查看输出目录下的 downstream.json。若目录中已有本次 knowledge-update.json，程序同时检查 Recheck 给出的来源。需要逐项写明修改、测试结果或无需调整的证据。删除仍由人工处理。

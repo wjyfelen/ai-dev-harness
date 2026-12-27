@@ -31,6 +31,13 @@ def alerts(folder, after):
         behavior = json.loads(intent.read_text())
         if behavior.get("manual"):
             result[("manual", "intent " + after)] = "核对业务意图和新旧测试矩阵 " + behavior["status"]
+    downstream = folder / "downstream.json"
+    if downstream.is_file():
+        review = json.loads(downstream.read_text())
+        if review.get("manual"):
+            count = len(review.get("Tasks", []))
+            detail = "采集失败" if review.get("unavailable") else f"{count} 项待复核"
+            result[("manual", "downstream " + after)] = "下游联动 " + detail + " 请查看 downstream.json 并记录处置依据"
     report = folder / "evidence.json"
     try:
         bundle = json.loads(report.read_text())
