@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-019",
+  "agent_id": "knowledge-maintainer",
+  "answer": "先查看旧断言和评测预期，交叉验证新旧测试，再核对独立的需求验收依据。缺少确认时阻断。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

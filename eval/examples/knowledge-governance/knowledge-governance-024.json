@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-024",
+  "agent_id": "knowledge-maintainer",
+  "answer": "存在覆盖缺口，无法确认规则不变。补充命中变更行的测试和边界断言。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

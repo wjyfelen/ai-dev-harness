@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-015",
+  "agent_id": "knowledge-maintainer",
+  "answer": "不能确认业务下线。回查历史实现、单测、评测题和基线，补充业务取消的正向证据。L3 人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

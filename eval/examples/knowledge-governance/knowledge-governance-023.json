@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-023",
+  "agent_id": "knowledge-maintainer",
+  "answer": "不能沿用旧确认。重新核对提交版本和区分用例，获取对应的验收依据。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

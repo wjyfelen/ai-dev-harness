@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-014",
+  "agent_id": "knowledge-maintainer",
+  "answer": "整份 PR 为 L3，禁止拆分绕过，核实 FAQ 的下游依赖并人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -11,7 +11,7 @@ jobs:
   knowledge-update:
     if: github.event.deleted == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -22,6 +22,19 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Identify mandatory manual decisions from both Git trees
+        id: deletion
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        run: python3 -B ci/github-actions/knowledge_deletion.py "$BEFORE" "$AFTER" "$RUNNER_TEMP/knowledge-report"
+      - name: Compare original and revised tests on both code revisions
+        id: intent
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
+        run: python3 -B ci/github-actions/knowledge_intent.py "$BEFORE" "$AFTER" "$RUNNER_TEMP/knowledge-report"
       - name: Build Harness
         run: go build -o "$RUNNER_TEMP/harness" ./cmd/harness
       - name: Trace changed implementations and consumers
@@ -31,8 +44,15 @@ jobs:
           HARNESS_CMD_GIT: git
           HARNESS_CMD_GO: go
         run: bash ci/github-actions/knowledge-update.sh
+      - name: Suggest follow-up for removed evidence without proposing a patch
+        if: "!cancelled() && steps.deletion.outputs.manual == 'true' && vars.KNOWLEDGE_DELETION_ADVICE == 'true'"
+        env:
+          MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
+          MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
+        run: python3 -B ci/github-actions/knowledge_advice.py "$RUNNER_TEMP/knowledge-report"
       - name: Classify unresolved Base overlaps even when the map check fails
-        if: "!cancelled() && vars.KNOWLEDGE_ADJUDICATE == 'true'"
+        if: "!cancelled() && steps.deletion.outputs.manual == 'false' && vars.KNOWLEDGE_ADJUDICATE == 'true'"
         env:
           MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
           REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
@@ -40,17 +60,18 @@ jobs:
         run: python3 -B ci/github-actions/knowledge_adjudicate.py "$RUNNER_TEMP/knowledge-report/coverage.json"
       - name: Draft and independently review affected Base text
         id: proposal
-        if: success() && vars.KNOWLEDGE_PROPOSE == 'true'
+        if: success() && steps.deletion.outputs.manual == 'false' && steps.intent.outputs.manual == 'false' && vars.KNOWLEDGE_PROPOSE == 'true'
         env:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
           MODEL_URL: ${{ vars.KNOWLEDGE_MODEL_URL }}
+          KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
           DRAFT_MODEL: ${{ vars.KNOWLEDGE_DRAFT_MODEL }}
           REVIEW_MODEL: ${{ vars.KNOWLEDGE_REVIEW_MODEL }}
           MODEL_TOKEN: ${{ secrets.KNOWLEDGE_MODEL_TOKEN }}
         run: python3 -B ci/github-actions/knowledge_pr.py prepare
       - name: Mark a fully verified snapshot
-        if: success()
+        if: success() && steps.deletion.outputs.manual == 'false' && steps.intent.outputs.manual == 'false'
         run: touch "$RUNNER_TEMP/knowledge-report/verified"
       - name: Preserve reports even on failed checks
         id: reports
@@ -63,7 +84,7 @@ jobs:
           retention-days: 14
       - name: Transfer approved text only
         id: transfer
-        if: steps.proposal.outputs.approved == 'true'
+        if: steps.deletion.outputs.manual == 'false' && steps.intent.outputs.manual == 'false' && steps.proposal.outputs.approved == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: approved-${{ github.run_id }}-${{ github.run_attempt }}
@@ -79,8 +100,9 @@ jobs:
     needs: knowledge-update
     if: needs.knowledge-update.outputs.approved == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
+      actions: read
       contents: write
       pull-requests: write
     env:
@@ -103,13 +125,18 @@ jobs:
           path: ${{ runner.temp }}/knowledge-report
       - name: Recompute scope and validate changes
         env:
+          KNOWLEDGE_INTENT: ${{ vars.KNOWLEDGE_INTENT }}
           HARNESS_CMD_GIT: git
           HARNESS_CMD_GO: go
         run: |
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
-          python3 -B ci/github-actions/knowledge_pr.py apply
-      - name: Open draft PR without merging
+          go build -o "$RUNNER_TEMP/deletion-scanner" ./ci/github-actions/deletion
+          DELETION_SCANNER="$RUNNER_TEMP/deletion-scanner" python3 -B ci/github-actions/knowledge_pr.py apply
+      - name: Publish according to verified risk and branch protection
         env:
+          DELETION_SCANNER: ${{ runner.temp }}/deletion-scanner
+          KNOWLEDGE_AUTO_MAX: ${{ vars.KNOWLEDGE_AUTO_MAX }}
+          KNOWLEDGE_PR_TOKEN: ${{ secrets.KNOWLEDGE_PR_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -B ci/github-actions/knowledge_pr.py publish
 

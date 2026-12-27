@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-010",
+  "agent_id": "knowledge-maintainer",
+  "answer": "条件冲突，判为 L3。阻断自动合入，交人工复核。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

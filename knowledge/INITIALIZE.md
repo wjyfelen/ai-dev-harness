@@ -110,7 +110,7 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 
 ## 5. GitHub 主干推送
 
-[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR，工作流不会自动合入正式知识。
+[主干工作流](../.github/workflows/knowledge-update.yml) 随代码合入 main 后生效。每次推送（含合并、直接提交、回滚）独立分析事件的 before → after。无需自建 Webhook 服务。工作流不按扩展名过滤，迁移、删除与知识文档变更均可触发。默认只读并生成报告。可选开启草稿 PR。自动合入需另行启用分级策略。
 
 在 Actions 的 Knowledge impact on main 查看摘要。下载保留 14 天的 knowledge-impact 产物，按 event.txt 核对提交范围，再读 knowledge-update.json 的 Recheck 和下游清单。覆盖、引用、锚点或断链检查失败会标红，已生成的报告仍尝试上传。首次创建主干或旧提交不可达时全量分析当前文件，历史删除需人工复核。推送后检查无法阻止已经完成的合并。
 
@@ -136,10 +136,47 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 
 详细取舍见 [ADR 002](../docs/decisions/002-knowledge-evidence.md)。主干采集自动执行映射到 Base 的 Go 测试包。需信任仓库代码并在隔离运行器执行。覆盖报告、证据链和模型阻断标记随 Actions 产物保留 14 天，长期核验可按提交重新生成。
 
-启用 KNOWLEDGE_PROPOSE 后先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
+启用 KNOWLEDGE_PROPOSE 后对未命中固定模板的变更先独立复核、再隔离起草、最后交叉核验，每次提案最多三次模型请求。复核模型首次看不到草稿。两份建议的对象、范围、条件、前后结果、单位、替换位置、证据 ID 或数字序列不一致时阻断，模型不能自行批准例外。
 
 要跟踪未解决缺口，启用仓库 Issues，允许工作流使用 issues: write，设置 Actions 变量 KNOWLEDGE_GAP_ISSUES=true。默认关闭。同步只操作带专属标记的机器人 Issue，按当前主干串行去重。检查完整通过且无缺口才自动关闭快照类告警。历史实现缺失和模型分歧需手工确认。即使不开启同步，仍须检查 Actions 摘要及 evidence.json。
 
 ### 合入前复验
 
 同主题可同时存在多份 PR。按[并发治理与保护设置](../docs/decisions/003-concurrent-proposals.md)为 main 开启严格必需检查 evidence。推送后的检查负责发现缺口，合入前的检查负责重新验证候选结果。GitHub 自动提案若没有触发 PR 检查，必须先由有权限的用户更新分支触发复验，不得跳过必需检查。
+
+### 分级合入
+
+按[分级合入逻辑与部署步骤](../docs/decisions/004-risk-based-merge.md)配置。仅设置 KNOWLEDGE_PROPOSE 时仍然创建草稿。按需在知识仓登记固定小时模板，发布任务另需 KNOWLEDGE_PR_TOKEN、严格必需检查 evidence 和 KNOWLEDGE_AUTO_MAX。先试行 L1，确认实际运行效果后再选择 L2。L3 永不自动合入。风险明细在 risk.json，主干校验已经失败时先检查 evidence.json。
+
+### 删除和证据失效
+
+[删除规则](../docs/decisions/005-manual-deletions.md)优先于 L1 和 L2。PR 查看 deletion-review 产物，主干查看 knowledge-impact。先读 deletion.json 的 events 和 historical，用旧提交取回原文和测试。任何一项删除整份交人，不能以测试变绿解除限制。
+
+在仓库根目录运行 `python3 -B ci/github-actions/knowledge_deletion.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "${TMPDIR:-/tmp}/knowledge-review"` 可比较两次提交。需要 Git、Go 和 Python 3。普通人工路径的退出码 0 表示报告生成完毕，必须查看 manual 字段。报告有缺口时也需人工处理。
+
+默认不向模型发送删除报告。团队批准后可单独开启变量 KNOWLEDGE_DELETION_ADVICE=true，复用审核模型配置。发送内容包括历史路径、锚点、对象标识和变更类别。输出仅为调查建议，不会生成补丁。KNOWLEDGE_GAP_ISSUES 开启时对应人工告警须负责人关闭。
+
+### 变更前先看测试和验收依据
+
+见[ADR 006](../docs/decisions/006-test-first-intent.md)。在可信、隔离的运行器执行，确保 Go 依赖已缓存。以下命令对两个已提交版本生成报告，不更改当前分支。
+
+```bash
+python3 -B ci/github-actions/knowledge_intent.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "${TMPDIR:-/tmp}/knowledge-review"
+```
+
+PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impact 产物。先读 test_inventory、test_diff、prior，再看 cells 的 old_old、old_new、new_old、new_new，前一项是代码版本，后一项是测试版本。witnesses 列出能体现差异的失败用例。报告含内部测试内容，按源码权限保护。命令成功只表示报告已生成。
+
+业务负责人核对原始需求、PR 描述及验收标准后，可在仓库 Actions 变量 KNOWLEDGE_INTENT 登记一条已确认的变更，再重新运行该次主干工作流。以下为结构示例，before、after 使用主干事件完整 SHA，tests 和报告的 witnesses 必须逐项一致。不要写入敏感信息。
+
+```json
+{
+  "before": "替换为原主干提交",
+  "after": "替换为新主干提交",
+  "requirement": "REQ-80",
+  "criteria": "优惠券门槛为 80 元，90 元符合，其他优惠条件仍需满足",
+  "owner": "营销规则负责人",
+  "tests": ["demo/cart#TestUse"]
+}
+```
+
+当前只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。

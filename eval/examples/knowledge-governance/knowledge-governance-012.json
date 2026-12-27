@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-012",
+  "agent_id": "knowledge-maintainer",
+  "answer": "停止合入。主干版本变化后须重新取证和检查，L1 不能绕过。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -15,7 +15,7 @@ permissions:
 jobs:
   evidence:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -25,6 +25,26 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Detect removals before other validation
+        if: github.event_name != 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BOT_PROPOSAL: ${{ startsWith(github.event.pull_request.head.ref, 'knowledge/auto-') }}
+          NATIVE_AUTO: ${{ github.event.pull_request.auto_merge != null }}
+        run: python3 -B ci/github-actions/knowledge_deletion.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
+      - name: Compare behavior on the PR candidate without approval credentials
+        if: always() && github.event_name != 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: python3 -B ci/github-actions/knowledge_intent.py "$BASE" "$GITHUB_SHA" "$RUNNER_TEMP/deletion-report"
+      - name: Retain historical evidence even when the current map fails
+        if: always() && github.event_name != 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deletion-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/deletion-report/
+          retention-days: 14
+          if-no-files-found: error
       - name: Check candidate ancestry and competing changes
         if: github.event_name != 'push'
         env:
@@ -34,7 +54,7 @@ jobs:
         run: python3 -B ci/github-actions/knowledge_merge.py
       - name: Check evidence extraction and model boundaries
         run: |
-          go test ./internal/tools/knowledge_evidence ./internal/tools/knowledge_map ./internal/tools/knowledge_mrs
+          go test ./ci/github-actions/deletion ./internal/tools/knowledge_evidence ./internal/tools/knowledge_map ./internal/tools/knowledge_mrs
           python3 -B -m unittest discover -s ci/github-actions
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
       - name: Replay governance and promotion evaluation suites

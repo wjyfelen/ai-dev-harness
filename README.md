@@ -65,7 +65,9 @@ flowchart TD
     D -->|No| E["Resolve gaps, duplicates or conflicts"]
     D -->|Yes| F{"Verified main still current at merge?"}
     F -->|No| C
-    F -->|Yes| G["Merge one under branch protection"]
+    F -->|Yes| N{"Removal detected?"}
+    N -->|Yes| O["Human merge only"]
+    N -->|No| G["Merge one under branch protection"]
 ```
 
 [Concurrency and branch protection](docs/decisions/003-concurrent-proposals.md). Several PRs may propose changes to one authoritative definition.
@@ -75,7 +77,14 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Push to main"] --> B["Trace diff, Base and consumers and retain impact report"]
-    B --> J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
+    B --> X{"Removal, migration or unknown history?"}
+    X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
+    Y --> Z["Advice only. A human must merge"]
+    X -->|No| T0["Read prior expectations and run the four test combinations"]
+    T0 --> T1{"Discriminating tests and matching acceptance record?"}
+    T1 -->|Out of scope| D
+    T1 -->|Insufficient evidence| K
+    T1 -->|Yes| J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
     J -->|Gaps| K["Warn and block, optionally sync GitHub Issues"] --> H
     J --> U{"Unapproved Base overlap on a function?"}
     U -->|Yes, review enabled| V["Compare rules and code, validate quotes and evidence IDs"]
@@ -85,20 +94,25 @@ flowchart TD
     U -->|No| C{"Checks pass and proposals enabled?"}
     C -->|Disabled or no source changes| D["Report only"]
     C -->|Failed checks| H["Manual investigation"]
-    C -->|Incremental changes| E["Draft Base text with evidence IDs"]
+    C -->|Reproduce fixed template| G
+    C -->|Other incremental changes| E["Draft Base text with evidence IDs"]
     C -->|Same evidence, separate context| R["Derive an independent correction"]
-    R --> T{"Check original text, citation IDs and numbers"}
+    R --> T{"Compare rule fields, text, IDs and numbers"}
     E --> T
     T -->|Disagree| K
     T -->|Agree| F{"Check semantics and omissions"}
-    F -->|No change| D
+    F -->|Confirmed change but no edit| K
     F -->|Rejected or uncertain| K
     F -->|Approved| G{"Rerun tests, recompute IDs and verify main"}
     G -->|Failed| H
-    G -->|Passed| I["Open draft PR for human review"]
+    G -->|Passed| I{"Highest risk across the PR"}
+    I -->|L3 or disabled| H
+    I -->|L1 or reviewed L2| P{"Within ceiling, protected and verified?"}
+    P -->|No| H
+    P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. A human reviews and merges knowledge changes.
+[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 

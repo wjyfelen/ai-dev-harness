@@ -23,6 +23,14 @@ def api(path, payload=None):
 
 def alerts(folder, after):
     result = {}
+    removal = folder / "deletion.json"
+    if removal.exists() and json.loads(removal.read_text()).get("manual"):
+        result[("manual", "deletion " + after)] = "L3 删除事件，请人工核对原实现、单测、评测和依赖。"
+    intent = folder / "intent.json"
+    if intent.is_file() and not result:
+        behavior = json.loads(intent.read_text())
+        if behavior.get("manual"):
+            result[("manual", "intent " + after)] = "核对业务意图和新旧测试矩阵 " + behavior["status"]
     report = folder / "evidence.json"
     try:
         bundle = json.loads(report.read_text())
@@ -30,14 +38,15 @@ def alerts(folder, after):
             raise ValueError("Invalid snapshot")
         gaps = bundle["Gaps"]
     except (OSError, KeyError, ValueError, TypeError):
-        return {("snapshot", "collection"): "证据采集失败，请检查构建与版本。"}, False
+        result[("snapshot", "collection")] = "证据采集失败，请检查构建与版本。"
+        return result, False
     for gap in gaps:
         # Fingerprints and revisions change. Keep the issue tied to the symbol.
         reason = re.sub(r"^(LLM_REVIEW_REQUIRED|NO_IMPLEMENTATION) [0-9a-f]+ ", r"\1 ", gap)
         reason = re.sub(r"^TEST_[A-Z_]+ ", "TEST ", reason)
         kind = "manual" if gap.startswith("NO_IMPLEMENTATION ") else "snapshot"
         result[(kind, reason)] = gap
-    if (folder / "manual.json").exists():
+    if (folder / "manual.json").exists() and not any(kind == "manual" for kind, _ in result):
         result[("manual", "proposal " + after)] = "提案未获验证，请核对独立结论、引用和模型配置。"
     return result, True
 

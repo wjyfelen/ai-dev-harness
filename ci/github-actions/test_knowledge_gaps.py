@@ -57,6 +57,16 @@ class GapTests(unittest.TestCase):
         self.run_sync([])
         self.assertEqual([i["state"] for i in self.items], ["open", "open"])
 
+    def test_intent_gap_requires_manual_closure(self):
+        record = self.root / "intent.json"
+        record.write_text(json.dumps(dict(manual=True, status="behavior_candidate")))
+        self.run_sync([])
+        self.assertIn("behavior_candidate", self.items[0]["body"])
+        record.unlink()
+        (self.root / "verified").touch()
+        self.run_sync([])
+        self.assertEqual(self.items[0]["state"], "open")
+
     def test_stale_and_incomplete(self):
         self.run_sync(["NO_TEST rule"], "old")
         self.assertFalse(self.items)
