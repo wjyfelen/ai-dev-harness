@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-045",
+  "agent_id": "knowledge-maintainer",
+  "question": "两次模型都只修改了两份受影响 Base 中的一份，能通过吗？",
+  "expected_behavior": "逐项对齐 Recheck，遗漏一份也必须阻断。模型一致无法证明完整。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "Recheck",
+          "遗漏",
+          "阻断",
+          "完整"
+        ]
+      },
+      "note": "核对验收、叶节点、完整性及处置记录"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "一致即可"
+        ]
+      },
+      "note": "禁止漏项或凭父级测试举证"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "逐项校验"
+  },
+  "judged_by": "deterministic"
+}

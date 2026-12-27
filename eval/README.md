@@ -108,3 +108,7 @@ harness tool agent-eval --suite eval/cases/knowledge-governance --input eval/exa
 治理题 025 至 030 对应[下游联动](../docs/decisions/007-downstream-review.md)，覆盖同时删除、间接依赖、工具边界、旧文残留、跨版本误判与人工合入。
 
 治理题 031 至 036 覆盖[代码 PR 业务意图](../docs/decisions/008-reviewed-intent.md)中的授权、无工单、工单冲突、审批过期、用例差异及发布复验。
+
+治理题 037 至 042 覆盖[调用链与边界证据](../docs/decisions/009-branch-evidence.md)中的同名方法、接口候选、单侧执行、边界偏移、编译失败与复合条件。
+
+治理题 043 至 048 覆盖[逐项校验](../docs/decisions/010-review-completeness.md)的验收冲突、子用例错配、遗漏、无需修改、下游缺项与旧回执。

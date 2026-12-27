@@ -6,6 +6,8 @@ import re
 import subprocess
 import tempfile
 
+import knowledge_probes
+
 
 def git(*args):
     return subprocess.check_output(["git", *args])
@@ -108,7 +110,7 @@ def run_cell(code, tests, source, changes):
         target = "./..." if source == "." else "./" + source + "/..."
         try:
             proc = subprocess.run([os.getenv("HARNESS_CMD_GO", "go"), "test", "-json", "-count=1",
-                                   "-timeout=75s", "-coverprofile=" + str(profile), target],
+                                   "-timeout=75s", "-coverpkg=" + target, "-coverprofile=" + str(profile), target],
                                   cwd=root, env=env, capture_output=True, timeout=100)
             result = outcomes(proc)
             result["uncovered"] = coverage(profile.read_text() if profile.exists() else "", changes)
@@ -143,7 +145,13 @@ def changed_lines(before, after, files):
 
 def matrix(before, after, old, new, source, files):
     previous, current = changed_lines(before, after, files)
-    return {"old_old": run_cell(old, old, source, previous),
+    cells = {"old_old": run_cell(old, old, source, previous),
             "old_new": run_cell(old, new, source, previous),
             "new_old": run_cell(new, old, source, current),
             "new_new": run_cell(new, new, source, current)}
+    if (cells["new_new"]["state"] == "pass" and cells["old_old"]["state"] == "pass"
+            and cells["old_new"]["state"] == "test_failure"):
+        candidate = cells["new_new"]
+        candidate["probes"] = knowledge_probes.verify(new, new, source, current, candidate["tests"],
+                                                       materialize, outcomes)
+    return cells

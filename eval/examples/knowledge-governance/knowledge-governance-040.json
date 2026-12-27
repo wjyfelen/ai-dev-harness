@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-040",
+  "agent_id": "knowledge-maintainer",
+  "answer": "现有断言未检出边界偏差，记录缺口，阻断自动提案。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

@@ -56,7 +56,61 @@ def policy():
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
-def classify(edits, expected, bundle, plan, reviewed):
+def scope(criteria, paths):
+    """One reviewed target per document. Only the approver can declare no change."""
+    if len(paths) == 1 and " => " not in criteria:
+        return {next(iter(paths)): criteria.strip()}
+    targets = {}
+    for line in criteria.splitlines():
+        name, sep, value = line.partition(" => ")
+        if not sep or name not in paths or name in targets or not value.strip():
+            raise ValueError("Invalid or duplicate acceptance target")
+        targets[name] = value.strip()
+    if set(targets) != set(paths):
+        raise ValueError("Missing Base acceptance: " + ", ".join(sorted(set(paths) - set(targets))))
+    return targets
+
+
+def dispositions(criteria, paths, expected):
+    targets = scope(criteria, paths)
+    unchanged = {}
+    for path, value in targets.items():
+        if value.startswith("[unchanged]"):
+            reason = value[len("[unchanged]"):].strip()
+            if path in expected or not reason or reason.lower() in ("todo", "...", "n/a"):
+                raise ValueError("Unsubstantiated no-change decision: " + path)
+            unchanged[path] = reason
+    return targets, unchanged
+
+
+def verify_scope(edits, expected, plan, criteria):
+    if any(removed_text(e["old"], e["new"]) for e in edits):
+        raise ValueError("L3: a proposed removal requires human action")
+    targets, unchanged = dispositions(criteria, plan["Recheck"], expected)
+    seen = set(unchanged)
+    for edit in edits:
+        path = edit["path"]
+        if path not in targets or path in seen:
+            raise ValueError("Unexpected or duplicate disposition: " + path)
+        seen.add(path)
+        text = targets[path]
+        if path in expected:
+            if edit != expected[path]:
+                raise ValueError("Fixed change differs from implementation")
+            # Accept only the exact rendered rule or a standalone hour value.
+            hour = re.fullmatch(r"([1-9][0-9]*) *(?:小时|hours?)", text, re.I)
+            values = re.findall(r"(?<![0-9.])([1-9][0-9]*) 小时", edit["new"])
+            if hour and values == [hour[1]] and values != re.findall(
+                    r"(?<![0-9.])([1-9][0-9]*) 小时", edit["old"]):
+                continue
+        if text != edit["new"].strip():
+            raise ValueError("Acceptance differs from proposed rule: " + path)
+    if seen != set(targets):
+        raise ValueError("Missing Base disposition: " + ", ".join(sorted(set(targets) - seen)))
+    return unchanged
+
+
+def classify(edits, expected, bundle, plan, reviewed, unchanged=None):
     if not edits or bundle["Gaps"] or plan.get("Errors") or plan.get("Missing"):
         return {"level": "L3", "reason": "missing evidence or failed mapping"}
     levels = {}
@@ -77,6 +131,11 @@ def classify(edits, expected, bundle, plan, reviewed):
         else:
             return {"level": "L3", "reason": "manual review required"}
         levels[path] = max(levels.get(path, level), level)
+    untouched = set(unchanged or {})
+    if untouched & set(levels) or set(levels) | untouched != set(plan["Recheck"]):
+        return {"level": "L3", "reason": "incomplete Base dispositions"}
+    if untouched:
+        return {"level": "L3", "reason": "verify unchanged Base", "unchanged": unchanged}
     return {"level": max(levels.values()), "documents": levels}
 
 

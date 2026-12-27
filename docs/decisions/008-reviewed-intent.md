@@ -29,3 +29,5 @@
 5. PR 检查仅对同仓 PR 验证查询可用性，不读取授权名单。主干 intent.json 保留验收来源，知识 PR 回链原审核。原生 Issue 跟踪沿用现有开关。程序不判断自然语言是否覆盖了所有业务条件，单个 90 元用例无法证明 80 元边界。
 
 接口依据见 GitHub [提交对应 PR](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit)和[审核与关联 Issue 字段](https://docs.github.com/en/graphql/reference/pulls)。
+
+按[完整性门禁](010-review-completeness.md)填写替换目标和精确叶节点。多份 Base 的验收目标逐行登记。

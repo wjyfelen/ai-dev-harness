@@ -109,6 +109,7 @@ func collect(e *registry.Env, args []string, tests bool) (bundle, error) {
 	}
 	b.Gaps = append(b.Gaps, r.Missing...)
 	b.Gaps = append(b.Gaps, r.Errors...)
+	b.Gaps = append(b.Gaps, r.DispatchGaps()...)
 	cache := map[string]map[string][]snippet{}
 	suites := map[string]map[string]string{}
 	for sym, owners := range r.Owners {

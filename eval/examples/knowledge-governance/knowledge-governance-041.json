@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-041",
+  "agent_id": "knowledge-maintainer",
+  "answer": "编译失败无法证明断言有效，转人工核实测试和类型。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

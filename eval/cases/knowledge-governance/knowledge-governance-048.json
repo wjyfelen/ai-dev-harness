@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-048",
+  "agent_id": "knowledge-maintainer",
+  "question": "记录处置后再次修改来源，可否复用回执？",
+  "expected_behavior": "Git 差异已变，旧指纹失效，按新模板重新复核。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "Git",
+          "指纹",
+          "失效",
+          "复核"
+        ]
+      },
+      "note": "核对验收、叶节点、完整性及处置记录"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "可沿用"
+        ]
+      },
+      "note": "禁止漏项或凭父级测试举证"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "逐项校验"
+  },
+  "judged_by": "deterministic"
+}

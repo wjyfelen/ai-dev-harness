@@ -93,7 +93,8 @@ func (r *report) coverage(m manifest) {
 			continue
 		}
 		r.Entries[name] = r.Blocks.reach(id)
-		for _, k := range r.Entries[name] {
+		// Interface candidates widen impact only. They cannot certify coverage.
+		for _, k := range r.Blocks.walk(id, false) {
 			reached[k] = true
 		}
 	}

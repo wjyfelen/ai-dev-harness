@@ -17,7 +17,7 @@ harness tool knowledge-map check
 
 [entries.json](entries.json) 的 source 是仓根相对目录。entries 从业务动作映射到入口，rules 从审核过的规则名映射到代表实现。两者使用 `文件#函数`，方法加 `@接收类型`。每份正式 Base 至少一条 code 证据指向实际 Go 函数体。类型和配置写在正文，测试写 test，调用别的规则用 knowledge_refs。新增规则先登记到分母，再检查覆盖缺口。
 
-输出 Entries 表示可达候选，Blocks 提供文件内起止行、分支行、实现摘要和调用候选，Owners 反查正式定义。AST 分析只覆盖扫描目录里的同包语法关系，包含函数值传递。未按构建标签筛选，方法同名可能多命中，跨包、动态分派和运行配置需回源核实。仅函数变更时比较前后 AST 函数体摘要。声明、常量或路径变化时按文件保守筛选。
+输出 Entries 表示可达候选，Blocks 提供文件内起止行、分支行、实现摘要和调用候选，Owners 反查正式定义。单模块内解析扫描范围中的跨包引用和接收者类型。Candidates 与 Dispatch 用于复核接口候选。范围外依赖、构建标签及运行配置需回源核实。见[分支与边界复验](../docs/decisions/009-branch-evidence.md)。仅函数变更时比较前后 AST 函数体摘要。声明、常量或路径变化时按文件保守筛选。
 
 ### 程序化证据链
 
@@ -184,3 +184,7 @@ PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impa
 人工路径只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。
 
 主干报告中的 downstream.json 同时列出旧版与新版直接或间接依赖。按[下游复核方案](../docs/decisions/007-downstream-review.md)处理并保留回归依据。
+
+### 逐项核验
+
+[完整性门禁与回执说明](../docs/decisions/010-review-completeness.md)覆盖验收目标、子测试和多份 Base。命中下游时，在 PR 检查产物中下载 review-template.json，填写每一项的决定、原因和验证结果，提交为 `.github/knowledge-reviews/<before>.json`。

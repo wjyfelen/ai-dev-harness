@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-046",
+  "agent_id": "knowledge-maintainer",
+  "answer": "按路径写明 [unchanged] 与依据，混合提案只能 L3 人工合入。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

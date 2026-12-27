@@ -75,7 +75,7 @@ func extract(file, src string) (map[string][]snippet, error) {
 	return out, nil
 }
 
-var testRef = regexp.MustCompile(`(?m)^ +-[ ]+test:[ ]*["']?([a-zA-Z0-9_./-]+_test\.go)#(Test[a-zA-Z0-9_]+)(?:["' \t]|$)`)
+var testRef = regexp.MustCompile(`(?m)^ +-[ ]+test:[ ]*["']?([a-zA-Z0-9_./-]+_test\.go)#(Test[a-zA-Z0-9_]+(?:/[^\s"']+)*)(?:["' \t]|$)`)
 
 func (b *bundle) testFacts(e *registry.Env, doc, body string, run bool, suites map[string]map[string]string) {
 	header, _, _ := strings.Cut(strings.ReplaceAll(body, "\r\n", "\n"), "\n---")
@@ -90,7 +90,8 @@ func (b *bundle) testFacts(e *registry.Env, doc, body string, run bool, suites m
 		if fs.ValidPath(file) {
 			data, err := git(e, "show", b.After+":"+file)
 			src, parseErr := extract(file, data)
-			if err == nil && parseErr == nil && len(src[sym]) > 0 {
+			top, _, _ := strings.Cut(name, "/")
+			if err == nil && parseErr == nil && len(src[file+"#"+top]) > 0 {
 				status = "not_run"
 				if run {
 					dir := path.Dir(file)

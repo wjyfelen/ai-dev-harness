@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-038",
+  "agent_id": "knowledge-maintainer",
+  "answer": "候选只用于影响分析，不能证明执行，需人工核对运行时分派。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

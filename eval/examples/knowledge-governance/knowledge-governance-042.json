@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-042",
+  "agent_id": "knowledge-maintainer",
+  "answer": "只能确认整体真假，子条件独立覆盖需另验证，不能由此确认业务意图。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

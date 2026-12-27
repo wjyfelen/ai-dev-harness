@@ -97,7 +97,8 @@ class DownstreamTest(unittest.TestCase):
         Path("out").mkdir()
         Path("out/knowledge-update.json").write_text(json.dumps(dict(Recheck={self.base: []})))
         self.assertFalse(downstream.inspect(self.old, self.old, [])["manual"])
-        downstream.main(self.old, self.old, Path("out"))
+        with patch.dict(os.environ, GITHUB_EVENT_NAME="push"):
+            downstream.main(self.old, self.old, Path("out"))
         self.assertIn(self.skill, Path("summary").read_text())
         for env in [dict(GITHUB_EVENT_NAME="merge_group"), dict(NATIVE_AUTO="true")]:
             with patch.dict(os.environ, **env), self.assertRaises(SystemExit):
@@ -117,3 +118,38 @@ class DownstreamTest(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError):
             downstream.main("0"*40, self.old, Path("out"))
         self.assertTrue(json.loads(Path("out/downstream.json").read_text())["unavailable"])
+
+    def test_committed_receipt_required_and_invalidated(self):
+        self.put(self.base, "base", body="threshold 80")
+        after = self.commit()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        os.environ["GITHUB_STEP_SUMMARY"] = str(folder / "summary")
+        with self.assertRaises(SystemExit):
+            downstream.main(self.old, after, folder)
+        review = json.loads((folder / "review-template.json").read_text())
+        for row in review["items"]:
+            row.update(decision="unchanged", reason="only a link", validation="TestUse passed")
+        file = Path(downstream.REVIEW + self.old + ".json")
+        file.parent.mkdir(parents=True)
+        file.write_text(json.dumps(review))
+        downstream.main(self.old, self.commit(), folder)
+        self.put(self.base, "base", body="threshold 90")
+        with self.assertRaises(SystemExit):
+            downstream.main(self.old, self.commit(), folder)
+
+    def test_missing_duplicate_or_unsubstantiated_decisions(self):
+        self.put(self.base, "base", body="updated")
+        self.put(self.tool, "scenario", [self.base], "new step")
+        report = downstream.inspect(self.old, self.commit(), [])
+        template = downstream.review_template(report)
+        rows = [dict(row, decision="updated" if row["consumer"] == self.tool else "unchanged",
+                     reason="scope checked", validation="TestUse") for row in template["items"]]
+        def check(items):
+            downstream.validate_review(report, template, dict(before=self.old, items=items))
+        check(rows)
+        for bad in [rows[:-1], rows + rows[:1], [dict(r, reason=" ") for r in rows],
+                    [dict(r, validation="TODO") for r in rows], [dict(r, decision="unchanged") for r in rows]]:
+            with self.assertRaises(ValueError):
+                check(bad)

@@ -10,6 +10,14 @@ from knowledge_matrix import git, matrix, test_asset, tree
 from knowledge_deletion import history
 
 
+def leaf_failures(cell):
+    # A failing Go subtest also marks its ancestors failed. Drop the summary rows.
+    failed = set(cell["failed"])
+    parents = {name[:i] for name in set(cell.get("tests", {})) | failed
+               for i, ch in enumerate(name) if ch == "/" and "#" in name[:i]}
+    return failed - parents
+
+
 def compare(cells, changed_tests):
     for name in ("old_old", "new_new"):
         if cells[name]["state"] != "pass":
@@ -18,6 +26,9 @@ def compare(cells, changed_tests):
         return "cross_unverified"
     if any(cells[key]["uncovered"] for key in ("old_old", "new_new")):
         return "coverage_gap"
+    probes = cells["new_new"].get("probes", {})
+    if probes and probes["status"] not in ("verified", "not_applicable"):
+        return "branch_or_boundary_gap"
     for cross, reference in (("old_new", "new_new"), ("new_old", "old_old")):
         cell = cells[cross]
         if any(cells[reference]["tests"].get(t) != "pass" for t in cell["failed"]):
@@ -117,7 +128,7 @@ def inspect(before, after):
     status = compare(cells, tests)
     report.update(cells=cells, status=status, manual=True)
     if status == "behavior_candidate":
-        report["witnesses"] = sorted({t for c in ("old_new", "new_old") for t in cells[c]["failed"]})
+        report["witnesses"] = sorted({t for c in ("old_new", "new_old") for t in leaf_failures(cells[c])})
         record = approval(report)
         if not record:
             try:
@@ -139,8 +150,7 @@ def inspect(before, after):
 
 def verify_targets(report, edits, facts):
     # A change in another test cannot validate this edit. Match package and test.
-    witnesses = {case.partition("#")[0] + "#" + case.partition("#")[2].split("/", 1)[0]
-                 for case in report["cells"]["old_new"]["failed"]}
+    witnesses = leaf_failures(report["cells"]["old_new"])
     for edit in edits:
         tests = [facts[key]["Symbol"] for key in edit["evidence"] if facts[key]["Kind"] == "test"]
 
@@ -186,6 +196,9 @@ def main(before, after, folder):
                 print(f"- Reviewed PR #{source['pr']} · review {source['review']}", file=out)
             if report.get("intent_gap"):
                 print("- Approval gap · " + report["intent_gap"], file=out)
+            probes = report["cells"].get("new_new", {}).get("probes")
+            if probes:
+                print("- Branch and boundary checks · " + probes["status"], file=out)
             for name, cell in report["cells"].items():
                 print("- " + name + " (code / tests) · " + cell["state"], file=out)
 

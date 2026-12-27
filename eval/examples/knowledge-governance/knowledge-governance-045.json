@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-045",
+  "agent_id": "knowledge-maintainer",
+  "answer": "逐项对齐 Recheck，遗漏一份也必须阻断。模型一致无法证明完整。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

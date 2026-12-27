@@ -36,3 +36,7 @@ description: 从 Go 业务入口初始化或补齐知识基线，沿调用链提
 初始化时给 FAQ、派生 Base、Skill 和场景编排声明直接 knowledge_refs，正文链接到相关步骤。按[下游复核方案](../../docs/decisions/007-downstream-review.md)核对两版依赖与回归用例。
 
 增量更新按[审核来源](../../docs/decisions/008-reviewed-intent.md)核对 PR、验收条件与测试，不自行填写审批人或推断授权。
+
+按[分支与边界复验](../../docs/decisions/009-branch-evidence.md)检查接口候选及 cells.new_new.probes，未命中两侧或门槛偏移未触发断言需说明缺口。
+
+遵守[逐项核验](../../docs/decisions/010-review-completeness.md)。使用完整测试子路径。逐项核对 Recheck，禁止遗漏或自行批准无需修改。下游回执按本次 Git 差异重新核对。
