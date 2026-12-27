@@ -42,7 +42,7 @@
     "base": "knowledge/domains/coupon/base/template-lifecycle.md",
     "statement": "- **关键规则**：🔴 **创建人不能审批自己建的模版**，必须换一个人审批；**只有草稿能改内容**，审批过的模版要改就新建一个",
     "expression": "e == TemplateApprove && actor == t.CreatedBy",
-    "test": "examples/promo-engine/promo_test.go#TestTemplateLifecycle"
+    "test": "examples/promo-engine/template_test.go#TestTemplateLifecycle"
   },
   {
     "rule": "coupon.edit",
@@ -51,7 +51,7 @@
     "base": "knowledge/domains/coupon/base/template-lifecycle.md",
     "statement": "- **关键规则**：🔴 **创建人不能审批自己建的模版**，必须换一个人审批；**只有草稿能改内容**，审批过的模版要改就新建一个",
     "expression": "return t.Status == TemplateDraft",
-    "test": "examples/promo-engine/promo_test.go#TestEditableOnlyAsDraft"
+    "test": "examples/promo-engine/template_test.go#TestEditableOnlyAsDraft"
   },
   {
     "rule": "coupon.issue",
@@ -60,7 +60,7 @@
     "base": "knowledge/domains/coupon/base/template-lifecycle.md",
     "statement": "- **发券幂等，一人一张**：按「模版 + 用户」扣发放数量，同一用户重试拿到的是同一张券，不会多扣；发完返回「已发完」，不会超发（扣减语义见 [库存与预算](../../promotion/base/stock-budget.md)）",
     "expression": "!stock.Reserve(t.ID+\"/\"+user, 1)",
-    "test": "examples/promo-engine/promo_test.go#TestIssue"
+    "test": "examples/promo-engine/template_test.go#TestIssue"
   },
   {
     "rule": "gift.apply",
