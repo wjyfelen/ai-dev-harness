@@ -20,6 +20,12 @@ class ProposalTest(unittest.TestCase):
         os.chdir(temp.name)
         self.folder = Path("report")
         self.folder.mkdir()
+        self.behavior = dict(before="before", after="after", module="demo", status="confirmed_change",
+                             manual=False, witnesses=["demo#TestApply"],
+                             cells={"old_new": {"failed": ["demo#TestApply"]}},
+                             acceptance=dict(requirement="REQ", criteria="paid", owner="owner",
+                                             tests=["demo#TestApply"]))
+        (self.folder / "intent.json").write_text(json.dumps(self.behavior))
         self.name = "knowledge/domains/coupon/base/use.md"
         path = Path(self.name)
         path.parent.mkdir(parents=True)
@@ -28,7 +34,7 @@ class ProposalTest(unittest.TestCase):
         self.edit["claim"] = dict(subject="cart", scope="order", condition="paid",
                                   before="cart", after="paid cart", unit="none")
         self.edit["evidence"] = ["old", "new", "test"]
-        facts = {k: dict(Revision=v, Document=self.name, Symbol="order.go#Apply",
+        facts = {k: dict(Revision=v, Document=self.name, Symbol="order_test.go#TestApply" if k == "test" else "order.go#Apply",
                          Kind="test" if k == "test" else "function", Text="pass" if k == "test" else k)
                  for k, v in (("old", "before"), ("new", "after"), ("test", "after"))}
         doc = dict(Digest=hashlib.sha256(path.read_bytes()).hexdigest(), IDs=list(facts))
@@ -38,7 +44,8 @@ class ProposalTest(unittest.TestCase):
         self.plan = dict(Files=["order.go"], Recheck={self.name: []}, EntryPoints={})
         (self.folder / "event.txt").write_text("mode=incremental\n")
         env = patch.dict(os.environ, GITHUB_OUTPUT="output", GITHUB_REPOSITORY="owner/repo",
-                         GITHUB_RUN_ID="123", RUNNER_TEMP=".")
+                         GITHUB_RUN_ID="123", RUNNER_TEMP=".",
+                         KNOWLEDGE_INTENT=json.dumps(dict(self.behavior["acceptance"], before="before", after="after")))
         env.start()
         self.addCleanup(env.stop)
 
@@ -91,6 +98,14 @@ class ProposalTest(unittest.TestCase):
             ask.assert_not_called()
         self.assertFalse(Path("output").exists())
 
+    def test_stale_requirement_blocks_before_model(self):
+        with patch.dict(os.environ, KNOWLEDGE_INTENT="{}"), patch.object(pr, "ask") as ask:
+            (self.folder / "knowledge-update.json").write_text(json.dumps(self.plan))
+            with self.assertRaisesRegex(ValueError, "Unconfirmed business intent"):
+                pr.prepare(self.folder, "before", "after")
+            ask.assert_not_called()
+        self.assertFalse((self.folder / "approved.json").exists())
+
     def test_approval(self):
         self.assertEqual(self.propose([self.edit], "approve"), ["blind", "draft", "review"])
         self.assertEqual(json.loads((self.folder / "risk.json").read_text())["level"], "L2")
@@ -99,7 +114,8 @@ class ProposalTest(unittest.TestCase):
             pr.apply(self.folder, "before", "newer")
 
     def test_no_changes(self):
-        self.assertEqual(self.propose([], "approve"), ["blind", "draft", "review"])
+        with self.assertRaisesRegex(ValueError, "no proposed update"):
+            self.propose([], "approve")
         self.plan["Files"] = []
         self.assertEqual(self.propose([], "approve"), [])
         self.assertFalse(Path("output").exists())

@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-020",
+  "agent_id": "knowledge-maintainer",
+  "answer": "编译失败只说明版本可能不兼容，不能证明业务变化，需人工核查接口。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

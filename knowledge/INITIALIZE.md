@@ -155,3 +155,28 @@ harness tool agent-eval --suite eval/cases/promo-kb --live --fail-on failure
 在仓库根目录运行 `python3 -B ci/github-actions/knowledge_deletion.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "${TMPDIR:-/tmp}/knowledge-review"` 可比较两次提交。需要 Git、Go 和 Python 3。普通人工路径的退出码 0 表示报告生成完毕，必须查看 manual 字段。报告有缺口时也需人工处理。
 
 默认不向模型发送删除报告。团队批准后可单独开启变量 KNOWLEDGE_DELETION_ADVICE=true，复用审核模型配置。发送内容包括历史路径、锚点、对象标识和变更类别。输出仅为调查建议，不会生成补丁。KNOWLEDGE_GAP_ISSUES 开启时对应人工告警须负责人关闭。
+
+### 变更前先看测试和验收依据
+
+见[ADR 006](../docs/decisions/006-test-first-intent.md)。在可信、隔离的运行器执行，确保 Go 依赖已缓存。以下命令对两个已提交版本生成报告，不更改当前分支。
+
+```bash
+python3 -B ci/github-actions/knowledge_intent.py "$(git rev-parse HEAD^)" "$(git rev-parse HEAD)" "${TMPDIR:-/tmp}/knowledge-review"
+```
+
+PR 在 deletion-review 产物中查看 intent.json。主干对应 knowledge-impact 产物。先读 test_inventory、test_diff、prior，再看 cells 的 old_old、old_new、new_old、new_new，前一项是代码版本，后一项是测试版本。witnesses 列出能体现差异的失败用例。报告含内部测试内容，按源码权限保护。命令成功只表示报告已生成。
+
+业务负责人核对原始需求、PR 描述及验收标准后，可在仓库 Actions 变量 KNOWLEDGE_INTENT 登记一条已确认的变更，再重新运行该次主干工作流。以下为结构示例，before、after 使用主干事件完整 SHA，tests 和报告的 witnesses 必须逐项一致。不要写入敏感信息。
+
+```json
+{
+  "before": "替换为原主干提交",
+  "after": "替换为新主干提交",
+  "requirement": "REQ-80",
+  "criteria": "优惠券门槛为 80 元，90 元符合，其他优惠条件仍需满足",
+  "owner": "营销规则负责人",
+  "tests": ["demo/cart#TestUse"]
+}
+```
+
+当前只读取一条登记，使用后清除，不能沿用在其他提交。缺失或不匹配时只记录缺口，禁止自动生成与合入变更。只有平台管理员或获授权的负责人可维护此变量。模型可读取验收要求、测试状态和本次 Go 代码差异（包括修改的 Go 单测），不发送验收记录中的负责人身份、评测题差异或历史黄金答案。启用知识提案后发布前重跑矩阵。未处理的删除、证据或引用问题仍须按原门禁处置。

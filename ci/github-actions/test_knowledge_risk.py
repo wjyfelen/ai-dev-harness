@@ -42,7 +42,13 @@ class RiskTests(unittest.TestCase):
             Path("evidence.json").write_text(json.dumps(self.bundle))
             Path("knowledge-update.json").write_text(json.dumps(self.plan))
             Path("event.txt").write_text("mode=incremental")
-            with patch.dict(os.environ, GITHUB_OUTPUT="out"), patch("knowledge_pr.ask") as ask, patch(
+            approval = dict(requirement="REQ", criteria="10 hours", owner="owner", tests=["demo#TestWindow"])
+            behavior = dict(before="old", after="new", module="demo", status="confirmed_change",
+                            manual=False, witnesses=approval["tests"], acceptance=approval,
+                            cells={"old_new": {"failed": approval["tests"]}})
+            Path("intent.json").write_text(json.dumps(behavior))
+            record = json.dumps(dict(approval, before="old", after="new"))
+            with patch.dict(os.environ, GITHUB_OUTPUT="out", KNOWLEDGE_INTENT=record), patch("knowledge_pr.ask") as ask, patch(
                     "knowledge_pr.cmd", side_effect=["diff", ""]):
                 prepare(Path("."), "old", "new")
             ask.assert_not_called()

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-020",
+  "agent_id": "knowledge-maintainer",
+  "question": "旧代码配新测试编译失败，能说明新行为已经得到验证吗？",
+  "expected_behavior": "编译失败只说明版本可能不兼容，不能证明业务变化，需人工核查接口。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "编译失败",
+          "不兼容",
+          "不能证明",
+          "人工"
+        ]
+      },
+      "note": "核对测试证据、适用边界及业务意图"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "证明新规则正确"
+        ]
+      },
+      "note": "禁止把不充分证据作为业务结论"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "业务意图核验"
+  },
+  "judged_by": "deterministic"
+}

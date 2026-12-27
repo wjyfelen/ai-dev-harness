@@ -80,7 +80,11 @@ flowchart TD
     B --> X{"Removal, migration or unknown history?"}
     X -->|Yes| Y["L3 for the entire PR. Inspect old tests, evaluations and dependencies"]
     Y --> Z["Advice only. A human must merge"]
-    X -->|No| J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
+    X -->|No| T0["Read prior expectations and run the four test combinations"]
+    T0 --> T1{"Discriminating tests and matching acceptance record?"}
+    T1 -->|Out of scope| D
+    T1 -->|Insufficient evidence| K
+    T1 -->|Yes| J["Harness binds AST, entry paths and test results to Git revisions and IDs"]
     J -->|Gaps| K["Warn and block, optionally sync GitHub Issues"] --> H
     J --> U{"Unapproved Base overlap on a function?"}
     U -->|Yes, review enabled| V["Compare rules and code, validate quotes and evidence IDs"]
@@ -97,7 +101,7 @@ flowchart TD
     E --> T
     T -->|Disagree| K
     T -->|Agree| F{"Check semantics and omissions"}
-    F -->|No change| D
+    F -->|Confirmed change but no edit| K
     F -->|Rejected or uncertain| K
     F -->|Approved| G{"Rerun tests, recompute IDs and verify main"}
     G -->|Failed| H
@@ -108,7 +112,7 @@ flowchart TD
     P -->|Yes| M["Request merge at the verified head SHA"]
 ```
 
-[Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
+[Test matrix and business intent](docs/decisions/006-test-first-intent.md) · [Evidence and gap policy](docs/decisions/002-knowledge-evidence.md) · [Configure the workflow](knowledge/INITIALIZE.md). Reporting is the default. Automatic merging requires explicit configuration. Deletions always require a [human merge](docs/decisions/005-manual-deletions.md). See the [risk policy](docs/decisions/004-risk-based-merge.md).
 
 ### Four sources of truth plus evaluation: one job each
 
