@@ -55,6 +55,21 @@ Three data flows:
 | Execute | session / task → capabilities → targets | Capabilities decide what *can* be done; checkpoints decide what *cannot* |
 | Feed back | targets → assets | Merged code triggers knowledge re-verification; mistakes go into the ledger and become checkpoints on the second occurrence; real questions fill the FAQ. **The longer it runs, the more accurate the assets get** |
 
+### Concurrent proposals for one rule
+
+```mermaid
+flowchart TD
+    A["Proposal A"] --> C["Build each candidate against main"]
+    B["Proposal B"] --> C
+    C --> D{"Revision, mappings, dependencies and tests pass?"}
+    D -->|No| E["Resolve gaps, duplicates or conflicts"]
+    D -->|Yes| F{"Verified main still current at merge?"}
+    F -->|No| C
+    F -->|Yes| G["Merge one under branch protection"]
+```
+
+[Concurrency and branch protection](docs/decisions/003-concurrent-proposals.md). Several PRs may propose changes to one authoritative definition.
+
 ### Knowledge updates after a push to main
 
 ```mermaid

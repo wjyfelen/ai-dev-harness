@@ -1,5 +1,7 @@
 name: Knowledge evidence verification
 on:
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches: [main]
   push:
@@ -18,14 +20,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
           cache: false
+      - name: Check candidate ancestry and competing changes
+        if: github.event_name != 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: python3 -B ci/github-actions/knowledge_merge.py
       - name: Check evidence extraction and model boundaries
         run: |
-          go test ./internal/tools/knowledge_evidence ./internal/tools/knowledge_map
+          go test ./internal/tools/knowledge_evidence ./internal/tools/knowledge_map ./internal/tools/knowledge_mrs
           python3 -B -m unittest discover -s ci/github-actions
           go build -o "$RUNNER_TEMP/harness" ./cmd/harness
       - name: Replay governance and promotion evaluation suites
@@ -37,6 +46,9 @@ jobs:
           HARNESS_CMD_GIT: git
           HARNESS_CMD_GO: go
         run: |
+          "$RUNNER_TEMP/harness" check knowledge-anchor-check .
+          "$RUNNER_TEMP/harness" check knowledge-impact-check .
+          "$RUNNER_TEMP/harness" check link-check .
           for pass in 1 2; do
             "$RUNNER_TEMP/harness" tool knowledge-evidence --test > "$RUNNER_TEMP/$pass.json" || {
               python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Gaps"])' "$RUNNER_TEMP/$pass.json"
@@ -44,3 +56,14 @@ jobs:
             }
           done
           cmp "$RUNNER_TEMP/1.json" "$RUNNER_TEMP/2.json"
+      - name: Reject a superseded main snapshot
+        if: github.event_name != 'push'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" != "$BASE" ]]; then
+            echo "::error::main advanced during verification. Refresh and recheck the candidate."
+            exit 1
+          fi

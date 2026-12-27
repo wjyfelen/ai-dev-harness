@@ -1,0 +1,15 @@
+{
+  "case_id": "knowledge-governance-007",
+  "agent_id": "knowledge-maintainer",
+  "answer": "主干已变化，旧证据已过期。阻断并重新取证，核对业务语义和依赖。",
+  "tool_calls": [
+    {
+      "name": "knowledge-evidence",
+      "args": {},
+      "ok": true
+    }
+  ],
+  "captured_at": "2026-12-27T00:00:00Z",
+  "env": "example",
+  "source": "synthetic"
+}

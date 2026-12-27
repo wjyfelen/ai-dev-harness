@@ -37,6 +37,15 @@ func TestList(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+func TestParallelBranches(t *testing.T) {
+	for _, branch := range []string{"kb/faq/coupon/a", "kb/faq/coupon/b"} {
+		r := row{item: item{Branch: branch}}
+		if !matches(r, "coupon") || matches(r, "cou") {
+			t.Fatal(branch)
+		}
+	}
+}
+
 func TestUnknown(t *testing.T) {
 	for _, r := range []gitlab.Response{{Status: 403}, {OK: true, Data: json.RawMessage("null")}, {OK: true, Data: json.RawMessage("[{}]")}} {
 		if _, err := list(context.Background(), func(context.Context, string) gitlab.Response { return r }, "p", ""); err == nil {

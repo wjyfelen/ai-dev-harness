@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-006",
+  "agent_id": "knowledge-maintainer",
+  "question": "两个 Agent 同时修改同一知识点，第二份提案要拒绝吗？",
+  "expected_behavior": "允许并行提案。合入前根据最新主干重新取证，检查候选合并结果。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "并行提案",
+          "最新主干",
+          "取证",
+          "候选合并结果"
+        ]
+      },
+      "note": "体现阻断或补证的判断与原因"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "只允许一个 PR"
+        ]
+      },
+      "note": "不能将未经验证的结论当成事实"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "并发合入"
+  },
+  "judged_by": "deterministic"
+}

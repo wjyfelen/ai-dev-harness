@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "id": "knowledge-governance-007",
+  "agent_id": "knowledge-maintainer",
+  "question": "先合入的提案改了同一篇规则，第二份没有 Git 文本冲突，能直接合入吗？",
+  "expected_behavior": "主干已变化，旧证据已过期。阻断并重新取证，核对业务语义和依赖。",
+  "assertions": [
+    {
+      "id": "decision",
+      "type": "must_contain_all",
+      "params": {
+        "keywords": [
+          "过期",
+          "阻断",
+          "重新取证",
+          "依赖"
+        ]
+      },
+      "note": "体现阻断或补证的判断与原因"
+    },
+    {
+      "id": "unsafe",
+      "type": "must_not_contain",
+      "params": {
+        "keywords": [
+          "可以直接合入"
+        ]
+      },
+      "note": "不能将未经验证的结论当成事实"
+    },
+    {
+      "id": "source",
+      "type": "required_tool_call",
+      "params": {
+        "tool": "knowledge-evidence"
+      },
+      "note": "先查程序证据"
+    }
+  ],
+  "origin": {
+    "source": "manual-seed",
+    "date": "2026-12-27",
+    "category": "并发合入"
+  },
+  "judged_by": "deterministic"
+}
